@@ -1,0 +1,493 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		079EBA45DF8B06EAFE22E064 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F1764316B19C2DE560C1BAD /* Models.swift */; };
+		22680B0FA01D3FF493E77B3E /* ScoringSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 734375787A27E11E6D4B2F29 /* ScoringSession.swift */; };
+		2E7F7583D7F58680BF042417 /* SampleData.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBB85B844188BEF5FE2FDF0F /* SampleData.swift */; };
+		35E07BA2D51880018E80735B /* WatchRoundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5669F496DC899459DFCEEB23 /* WatchRoundView.swift */; };
+		44BB78D94B901858257E5103 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F1764316B19C2DE560C1BAD /* Models.swift */; };
+		6FD76E63AB27DD07504B1D97 /* Sync.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD03DD6047CB0EF4AE792508 /* Sync.swift */; };
+		77F80A7D7588ECFFDDE1448B /* LiveScoringView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EB83AD5801AF6F6284711B4 /* LiveScoringView.swift */; };
+		7F8C7C555154096E083B3774 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF5780ACDFF03E72760D849F /* Theme.swift */; };
+		8486A92528AFC0DBB7F5933E /* TargetFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28BC19AF0F4338BBA08881E3 /* TargetFace.swift */; };
+		8A0DB20B1EEEB4AB93B699A6 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FD8D9DE5DA3D24190C73056 /* HistoryView.swift */; };
+		9C81E2E961944879DC5F44F9 /* ScoringSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 734375787A27E11E6D4B2F29 /* ScoringSession.swift */; };
+		9DA0DD9E3330D99F198AC9AB /* NotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D91EEAEB04BA2940D147284A /* NotesView.swift */; };
+		AC2BB518830A92FF217AA918 /* RoundFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C8057BC312FA536AB162E88 /* RoundFlowView.swift */; };
+		B08554CDC1BF38FE850E6695 /* TargetFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28BC19AF0F4338BBA08881E3 /* TargetFace.swift */; };
+		DEF82B5C8C87ADBC017237C9 /* RoundSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE3E9B88DE7DC27FF0ACA85A /* RoundSummaryView.swift */; };
+		E920D71CEA630CE820C3E85F /* Sync.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD03DD6047CB0EF4AE792508 /* Sync.swift */; };
+		F21244F07BDDC22A952BEB1C /* ArcheryApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 786F1282E41699F44DB4D4E3 /* ArcheryApp.swift */; };
+		F3D9BDB86A85D58D9181E334 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF5780ACDFF03E72760D849F /* Theme.swift */; };
+		F623CB553EE0C58D2C4A7980 /* ArcheryScoringWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 1E1ADFD242527FB4DCEDC287 /* ArcheryScoringWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F662678ABAFF5D302E83DC13 /* ScoringView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F024F84B809980FA50849C1 /* ScoringView.swift */; };
+		F76A65B8C78F093E90248E57 /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5A415F7572F6A9FA182A327 /* WatchApp.swift */; };
+		FF8473DBDC5CF155B2FB58B1 /* NewRoundSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ED1B4FCE4661F9960BB29FB /* NewRoundSheet.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		6CCE37C35C2670C1BDAFF8F4 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A33A53BDB57341E3C9B31D74 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2F76ACE51E8690363C165C75;
+			remoteInfo = ArcheryScoringWatch;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		2C671CFFF171ED864612934C /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				F623CB553EE0C58D2C4A7980 /* ArcheryScoringWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		1C8057BC312FA536AB162E88 /* RoundFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundFlowView.swift; sourceTree = "<group>"; };
+		1E1ADFD242527FB4DCEDC287 /* ArcheryScoringWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ArcheryScoringWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1F024F84B809980FA50849C1 /* ScoringView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoringView.swift; sourceTree = "<group>"; };
+		28BC19AF0F4338BBA08881E3 /* TargetFace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TargetFace.swift; sourceTree = "<group>"; };
+		2EB83AD5801AF6F6284711B4 /* LiveScoringView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveScoringView.swift; sourceTree = "<group>"; };
+		4ED1B4FCE4661F9960BB29FB /* NewRoundSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewRoundSheet.swift; sourceTree = "<group>"; };
+		5669F496DC899459DFCEEB23 /* WatchRoundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRoundView.swift; sourceTree = "<group>"; };
+		5EDC699942D4DD17869ED9A4 /* ArcheryScoring.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ArcheryScoring.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6F1764316B19C2DE560C1BAD /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		734375787A27E11E6D4B2F29 /* ScoringSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoringSession.swift; sourceTree = "<group>"; };
+		786F1282E41699F44DB4D4E3 /* ArcheryApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArcheryApp.swift; sourceTree = "<group>"; };
+		9FD8D9DE5DA3D24190C73056 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
+		AF5780ACDFF03E72760D849F /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		B5A415F7572F6A9FA182A327 /* WatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchApp.swift; sourceTree = "<group>"; };
+		CD03DD6047CB0EF4AE792508 /* Sync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sync.swift; sourceTree = "<group>"; };
+		CE3E9B88DE7DC27FF0ACA85A /* RoundSummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundSummaryView.swift; sourceTree = "<group>"; };
+		D91EEAEB04BA2940D147284A /* NotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesView.swift; sourceTree = "<group>"; };
+		FBB85B844188BEF5FE2FDF0F /* SampleData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleData.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		50E24131AEE7D7FB8008B351 /* Watch */ = {
+			isa = PBXGroup;
+			children = (
+				B5A415F7572F6A9FA182A327 /* WatchApp.swift */,
+				5669F496DC899459DFCEEB23 /* WatchRoundView.swift */,
+			);
+			path = Watch;
+			sourceTree = "<group>";
+		};
+		5B47DC57702D88ABE2871268 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				6F1764316B19C2DE560C1BAD /* Models.swift */,
+				734375787A27E11E6D4B2F29 /* ScoringSession.swift */,
+				CD03DD6047CB0EF4AE792508 /* Sync.swift */,
+				28BC19AF0F4338BBA08881E3 /* TargetFace.swift */,
+				AF5780ACDFF03E72760D849F /* Theme.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		8BE0CE81CAD27216821EDB2A /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				786F1282E41699F44DB4D4E3 /* ArcheryApp.swift */,
+				9FD8D9DE5DA3D24190C73056 /* HistoryView.swift */,
+				2EB83AD5801AF6F6284711B4 /* LiveScoringView.swift */,
+				4ED1B4FCE4661F9960BB29FB /* NewRoundSheet.swift */,
+				D91EEAEB04BA2940D147284A /* NotesView.swift */,
+				1C8057BC312FA536AB162E88 /* RoundFlowView.swift */,
+				CE3E9B88DE7DC27FF0ACA85A /* RoundSummaryView.swift */,
+				FBB85B844188BEF5FE2FDF0F /* SampleData.swift */,
+				1F024F84B809980FA50849C1 /* ScoringView.swift */,
+			);
+			path = iOS;
+			sourceTree = "<group>";
+		};
+		90F68B76D0D102E8C7D4A29B = {
+			isa = PBXGroup;
+			children = (
+				8BE0CE81CAD27216821EDB2A /* iOS */,
+				5B47DC57702D88ABE2871268 /* Shared */,
+				50E24131AEE7D7FB8008B351 /* Watch */,
+				FD2159CD11D674DEF5954141 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FD2159CD11D674DEF5954141 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5EDC699942D4DD17869ED9A4 /* ArcheryScoring.app */,
+				1E1ADFD242527FB4DCEDC287 /* ArcheryScoringWatch.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2F76ACE51E8690363C165C75 /* ArcheryScoringWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4FBA6F3CA679049AF86D9F7C /* Build configuration list for PBXNativeTarget "ArcheryScoringWatch" */;
+			buildPhases = (
+				36FF61E8AB98607B1F525D3B /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ArcheryScoringWatch;
+			packageProductDependencies = (
+			);
+			productName = ArcheryScoringWatch;
+			productReference = 1E1ADFD242527FB4DCEDC287 /* ArcheryScoringWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B6E723EF794D6F382513E465 /* ArcheryScoring */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C3D67A59E59F12E84C746079 /* Build configuration list for PBXNativeTarget "ArcheryScoring" */;
+			buildPhases = (
+				5DAA09B9B70189726508FEF0 /* Sources */,
+				2C671CFFF171ED864612934C /* Embed Watch Content */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A0D41839040B93F827CDB73D /* PBXTargetDependency */,
+			);
+			name = ArcheryScoring;
+			packageProductDependencies = (
+			);
+			productName = ArcheryScoring;
+			productReference = 5EDC699942D4DD17869ED9A4 /* ArcheryScoring.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A33A53BDB57341E3C9B31D74 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					2F76ACE51E8690363C165C75 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					B6E723EF794D6F382513E465 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = EA12E573F22AE211E29B544A /* Build configuration list for PBXProject "ArcheryScoring" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 90F68B76D0D102E8C7D4A29B;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = FD2159CD11D674DEF5954141 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B6E723EF794D6F382513E465 /* ArcheryScoring */,
+				2F76ACE51E8690363C165C75 /* ArcheryScoringWatch */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		36FF61E8AB98607B1F525D3B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				079EBA45DF8B06EAFE22E064 /* Models.swift in Sources */,
+				22680B0FA01D3FF493E77B3E /* ScoringSession.swift in Sources */,
+				6FD76E63AB27DD07504B1D97 /* Sync.swift in Sources */,
+				B08554CDC1BF38FE850E6695 /* TargetFace.swift in Sources */,
+				7F8C7C555154096E083B3774 /* Theme.swift in Sources */,
+				F76A65B8C78F093E90248E57 /* WatchApp.swift in Sources */,
+				35E07BA2D51880018E80735B /* WatchRoundView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5DAA09B9B70189726508FEF0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F21244F07BDDC22A952BEB1C /* ArcheryApp.swift in Sources */,
+				8A0DB20B1EEEB4AB93B699A6 /* HistoryView.swift in Sources */,
+				77F80A7D7588ECFFDDE1448B /* LiveScoringView.swift in Sources */,
+				44BB78D94B901858257E5103 /* Models.swift in Sources */,
+				FF8473DBDC5CF155B2FB58B1 /* NewRoundSheet.swift in Sources */,
+				9DA0DD9E3330D99F198AC9AB /* NotesView.swift in Sources */,
+				AC2BB518830A92FF217AA918 /* RoundFlowView.swift in Sources */,
+				DEF82B5C8C87ADBC017237C9 /* RoundSummaryView.swift in Sources */,
+				2E7F7583D7F58680BF042417 /* SampleData.swift in Sources */,
+				9C81E2E961944879DC5F44F9 /* ScoringSession.swift in Sources */,
+				F662678ABAFF5D302E83DC13 /* ScoringView.swift in Sources */,
+				E920D71CEA630CE820C3E85F /* Sync.swift in Sources */,
+				8486A92528AFC0DBB7F5933E /* TargetFace.swift in Sources */,
+				F3D9BDB86A85D58D9181E334 /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A0D41839040B93F827CDB73D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2F76ACE51E8690363C165C75 /* ArcheryScoringWatch */;
+			targetProxy = 6CCE37C35C2670C1BDAFF8F4 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		07068D77F7807AFD20F9A196 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Archery;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = dev.archeryscoring.app;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.archeryscoring.app.watchkitapp;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		6FE984B2C705E65255A96FFF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Archery;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.archeryscoring.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		7AAA73DB1C229D57E1060D08 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Archery;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = dev.archeryscoring.app;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.archeryscoring.app.watchkitapp;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+		9C19DA02AF98D7CB55FC724E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Archery;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.archeryscoring.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		C38916119210348A9A81130D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				WATCHOS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Debug;
+		};
+		FC5AB2940CC42B3E34C1373F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				WATCHOS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4FBA6F3CA679049AF86D9F7C /* Build configuration list for PBXNativeTarget "ArcheryScoringWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				07068D77F7807AFD20F9A196 /* Debug */,
+				7AAA73DB1C229D57E1060D08 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C3D67A59E59F12E84C746079 /* Build configuration list for PBXNativeTarget "ArcheryScoring" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9C19DA02AF98D7CB55FC724E /* Debug */,
+				6FE984B2C705E65255A96FFF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EA12E573F22AE211E29B544A /* Build configuration list for PBXProject "ArcheryScoring" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C38916119210348A9A81130D /* Debug */,
+				FC5AB2940CC42B3E34C1373F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A33A53BDB57341E3C9B31D74 /* Project object */;
+}
