@@ -92,7 +92,7 @@ struct FavoriteCard: View {
     var onPlay: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text("\(favorite.distance)").font(.system(size: 36, weight: .bold, design: .rounded))
@@ -108,18 +108,17 @@ struct FavoriteCard: View {
                 }
                 .buttonStyle(.plain)
             }
-            // Fitness-style metrics (like the Activity card): small label over a big
-            // number, all in the tab's color, thin dividers, no tiles. Columns size to
-            // their labels so "Arrows per End" never truncates.
-            HStack(alignment: .top, spacing: 14) {
-                stat("Ends", "\(favorite.ends)")
-                divider
-                stat("Arrows per End", "\(favorite.arrowsPerEnd)")
-                if let sightMark {
-                    divider
-                    stat("Sight", SightMark.format(sightMark))
+            // Fitness "Workout Details" grid: two equal columns, white label over a
+            // bold value in the tab color, units in small caps.
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
+                GridRow {
+                    stat("Ends", "\(favorite.ends)")
+                    stat("Arrows per End", "\(favorite.arrowsPerEnd)")
                 }
-                Spacer(minLength: 0)
+                GridRow {
+                    stat("Sight", sightMark.map(SightMark.format) ?? "–")
+                    stat("Target Face", "\(favorite.faceCm)", unit: "CM")
+                }
             }
         }
         .padding(16)
@@ -129,20 +128,21 @@ struct FavoriteCard: View {
         )
     }
 
-    private func stat(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private func stat(_ label: String, _ value: String, unit: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
             Text(label)
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(.white.opacity(0.65))
-                .fixedSize()
-            Text(value)
-                .font(.system(.title2, design: .rounded).weight(.bold))
-                .foregroundStyle(Theme.yellow)
+                .font(.subheadline)
+                .foregroundStyle(.white)
+                .lineLimit(1).minimumScaleFactor(0.8)
+            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                Text(value).font(.system(.title2, design: .rounded).weight(.semibold).monospacedDigit())
+                if let unit {
+                    Text(unit).font(.system(.subheadline, design: .rounded).weight(.bold))
+                }
+            }
+            .foregroundStyle(Theme.yellow)
         }
-    }
-
-    private var divider: some View {
-        Rectangle().fill(.white.opacity(0.15)).frame(width: 0.5, height: 38)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
