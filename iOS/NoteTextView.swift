@@ -296,14 +296,17 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
             guard let start = textView.position(from: textView.beginningOfDocument, offset: i),
                   let end = textView.position(from: start, offset: 1),
                   let tr = textView.textRange(from: start, to: end) else { continue }
-            let rect = textView.firstRect(for: tr).insetBy(dx: -8, dy: -6)
-            guard rect.contains(point) else { continue }
+            let line = textView.firstRect(for: tr)
+            if let img = text.attribute(.attachment, at: i, effectiveRange: nil) as? ImageAttachment {
+                // The photo sits on the line's baseline, so its frame grows upward from there.
+                let frame = CGRect(x: line.minX, y: line.maxY - img.bounds.height - 8,
+                                   width: img.bounds.width, height: img.bounds.height + 8).insetBy(dx: -4, dy: -4)
+                if frame.contains(point) { onImageTap?(img); return }
+                continue
+            }
+            guard line.insetBy(dx: -8, dy: -6).contains(point) else { continue }
             if let box = text.attribute(.attachment, at: i, effectiveRange: nil) as? CheckboxAttachment {
                 toggle(box, at: r)
-                return
-            }
-            if let img = text.attribute(.attachment, at: i, effectiveRange: nil) as? ImageAttachment {
-                onImageTap?(img)
                 return
             }
         }

@@ -12,7 +12,6 @@ struct RoundSummaryView: View {
             VStack(alignment: .leading, spacing: 0) {
                 hero
                 VStack(alignment: .leading, spacing: Layout.cardSpacing) {
-                    conditions
                     sectionHeader("Round Details")
                     details
                     if !round.imported {
@@ -70,9 +69,6 @@ struct RoundSummaryView: View {
                                                 .init(color: .black, location: 1)],
                                         startPoint: .top, endPoint: .bottom))
             VStack(alignment: .leading, spacing: 3) {
-                // Fitness puts the place above the workout name.
-                Label(round.distance <= 25 ? "Indoor Range" : "Outdoor Range", systemImage: "location.fill")
-                    .font(.subheadline.weight(.semibold))
                 Text(round.title).font(.largeTitle.bold())
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text("\(round.total)").font(.system(size: 32, weight: .bold, design: .rounded))
@@ -93,43 +89,23 @@ struct RoundSummaryView: View {
         }
     }
 
-    private var conditions: some View {
-        HStack(spacing: 28) {
-            condition("\(round.faceCm) cm", "Face", icon: "target")
-            condition("\(round.arrowsPerEnd) per end", "Arrows", icon: "arrow.up.right")
-            condition("\(round.xCount)", "X's", icon: "xmark.circle")
-            if let mark = round.sightMark {
-                condition(SightMark.format(mark), "Sight", icon: "scope")
-            }
-        }
-        .padding(.top, 10)
-    }
-
-    private func condition(_ value: String, _ label: String, icon: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Label(value, systemImage: icon).font(.title3)
-            Text(label).font(.subheadline).foregroundStyle(Theme.secondaryText)
-        }
-    }
-
     private func sectionHeader(_ title: String) -> some View {
-        HStack(spacing: 6) {
-            Text(title).font(.title2.bold())
-            Image(systemName: "chevron.right").font(.headline).foregroundStyle(Theme.secondaryText)
-        }
-        .padding(.top, Layout.sectionGap - Layout.cardSpacing)
+        // No chevron: these headers don't open anything.
+        Text(title).font(.title2.bold())
+            .padding(.top, Layout.sectionGap - Layout.cardSpacing)
     }
 
     private var details: some View {
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 12) {
+            // One color (this screen's accent) for every value.
             GridRow {
-                stat("Avg Arrow", String(format: "%.1f", round.avgArrow), Theme.yellow)
-                stat("Avg End", String(format: "%.1f", round.avgEnd), Theme.red)
+                stat("Avg Arrow", String(format: "%.1f", round.avgArrow), accent)
+                stat("Avg End", String(format: "%.1f", round.avgEnd), accent)
             }
             Divider().gridCellColumns(2)
             GridRow {
-                stat("Arrows", "\(round.shots.count)", Theme.blue)
-                stat("Duration", round.duration.clock, Theme.yellow)
+                stat("Arrows", "\(round.shots.count)", accent)
+                stat("Duration", round.duration.clock, accent)
             }
         }
         .padding(16)

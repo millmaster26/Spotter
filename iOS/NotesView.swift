@@ -434,12 +434,14 @@ struct NoteEditorView: View {
            !note.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             text = RichNote.legacyText(nil, plain: note.body)
         }
-        // Photos from before inline images go at the end of the note.
+        // Photos added before photos were inline go at the end of the note, but only
+        // for notes saved by the old editor; otherwise a deleted photo would come back.
+        let isNewFormat = NoteDoc.decode(note.richBody, images: [:]) != nil
         var placed = Set<UUID>()
         text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: text.length)) { v, _, _ in
             if let i = v as? ImageAttachment { placed.insert(i.id) }
         }
-        for a in note.attachments.sorted(by: { $0.created < $1.created }) where !placed.contains(a.id) {
+        for a in note.attachments.sorted(by: { $0.created < $1.created }) where !isNewFormat && !placed.contains(a.id) {
             if let img = UIImage(data: a.imageData) {
                 text.append(NSAttributedString(string: "\n", attributes: NoteFonts.attributes(.init())))
                 text.append(NSAttributedString(attachment: ImageAttachment(id: a.id, image: img, widthFraction: 1)))
@@ -457,6 +459,15 @@ struct NoteEditorView: View {
         let text = controller.attributedText
         note.body = NoteDoc.plain(text)
         note.richBody = NoteDoc.encode(text)
+        // Photos removed from the text (backspace, cut, Delete Photo) are deleted for good.
+        var inText = Set<UUID>()
+        text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: text.length)) { v, _, _ in
+            if let i = v as? ImageAttachment { inText.insert(i.id) }
+        }
+        for a in note.attachments where !inText.contains(a.id) {
+            note.attachments.removeAll { $0.id == a.id }
+            ctx.delete(a)
+        }
     }
 
     private func prepareLink() {
