@@ -206,10 +206,18 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
         tap.delegate = self
         tap.cancelsTouchesInView = false
         tv.addGestureRecognizer(tap)
+        // Like Notes: swipe a list item right to indent it, left to outdent.
+        for dir in [UISwipeGestureRecognizer.Direction.right, .left] {
+            let swipe = UISwipeGestureRecognizer(target: self, action: #selector(handleSwipe(_:)))
+            swipe.direction = dir
+            swipe.delegate = self
+            tv.addGestureRecognizer(swipe)
+        }
     }
 
     func load(_ text: NSAttributedString) {
         textView.attributedText = text
+        applyIndents()
         relayoutImages()
         version += 1
     }
@@ -263,6 +271,7 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
     }
 
     func textViewDidChange(_ textView: UITextView) {
+        if textView.markedTextRange == nil { applyIndents() }
         version += 1
         userEdited = true
         onChange?()
@@ -276,11 +285,17 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
         if text == "\n", let prefix {
             let content = para.length - prefix.length - (ns.substring(with: para).hasSuffix("\n") ? 1 : 0)
             if content <= 0 {
-                // Return on an empty item ends the list, like Notes.
-                replace(NSRange(location: para.location, length: prefix.length), with: NSAttributedString(), caret: para.location)
+                if prefix.indent > 0 {
+                    // Return on an empty indented item moves it back a level, like Notes.
+                    replace(NSRange(location: para.location, length: 1), with: NSAttributedString(), caret: range.location - 1)
+                } else {
+                    // Return on an empty item ends the list.
+                    replace(NSRange(location: para.location, length: prefix.length), with: NSAttributedString(), caret: para.location)
+                }
             } else {
                 let marker = makeMarker(prefix.kind, number: prefix.number + 1)
-                let insert = NSMutableAttributedString(string: "\n", attributes: textView.typingAttributes)
+                let insert = NSMutableAttributedString(string: "\n" + String(repeating: "\t", count: prefix.indent),
+                                                       attributes: textView.typingAttributes)
                 insert.append(marker)
                 replace(range, with: insert, caret: range.location + insert.length)
             }
@@ -289,18 +304,20 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
         // Typing "- " or "* " at the start of a line starts a list, like Notes.
         // ("1. " is already read as a numbered item.)
         if text == " ", range.length == 0, prefix == nil {
-            let typed = ns.substring(with: NSRange(location: para.location, length: range.location - para.location))
+            let start = para.location + indentLevel(atParagraphStart: para.location)
+            let typed = ns.substring(with: NSRange(location: start, length: max(0, range.location - start)))
             let kind: RichNote.ListKind? = typed == "-" ? .dash : typed == "*" ? .bullet : nil
             if let kind {
                 let marker = makeMarker(kind, number: 1)
-                replace(NSRange(location: para.location, length: typed.count), with: marker,
-                        caret: para.location + marker.length)
+                replace(NSRange(location: start, length: (typed as NSString).length), with: marker,
+                        caret: start + marker.length)
                 return false
             }
         }
         // Backspace right after a list marker removes the marker.
         if text.isEmpty, range.length == 1, let prefix, range.location == para.location + prefix.length - 1 {
-            replace(NSRange(location: para.location, length: prefix.length), with: NSAttributedString(), caret: para.location)
+            let start = para.location + prefix.indent
+            replace(NSRange(location: start, length: prefix.length - prefix.indent), with: NSAttributedString(), caret: start)
             return false
         }
         return true
@@ -308,7 +325,34 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
 
     // MARK: Taps (checkboxes, photos, starting to edit)
 
-    nonisolated func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    nonisolated func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        !(g is UISwipeGestureRecognizer)
+    }
+
+    /// The indent swipe only listens to touches that start on a list line …
+    nonisolated func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard g is UISwipeGestureRecognizer else { return true }
+        return MainActor.assumeIsolated { listLine(at: touch.location(in: textView)) != nil }
+    }
+
+    /// … and there it beats the system's swipe-back, which waits for it to fail.
+    nonisolated func gestureRecognizer(_ g: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+        guard g is UISwipeGestureRecognizer else { return false }
+        return MainActor.assumeIsolated { other.view !== textView && !(other.view is UIScrollView) && other is UIPanGestureRecognizer }
+    }
+
+    /// The paragraph under a point, if it's a list item.
+    private func listLine(at point: CGPoint) -> (para: NSRange, prefix: Prefix)? {
+        let ns = textView.attributedText.string as NSString
+        guard ns.length > 0, let pos = textView.closestPosition(to: point) else { return nil }
+        let idx = min(textView.offset(from: textView.beginningOfDocument, to: pos), ns.length - 1)
+        let para = ns.paragraphRange(for: NSRange(location: idx, length: 0))
+        guard let prefix = listPrefix(atParagraphStart: para.location) else { return nil }
+        // Only when the touch is actually on that line, not in the empty space below the text.
+        let used = textView.layoutManager.usedRect(for: textView.textContainer)
+        guard point.y <= used.maxY + 8 else { return nil }
+        return (para, prefix)
+    }
 
     @objc private func handleTap(_ g: UITapGestureRecognizer) {
         let point = g.location(in: textView)
@@ -340,6 +384,22 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
         }
     }
 
+    @objc private func handleSwipe(_ g: UISwipeGestureRecognizer) {
+        guard let (para, prefix) = listLine(at: g.location(in: textView)) else { return }
+        let caret = textView.selectedRange.location
+        let onThisLine = caret >= para.location
+        if g.direction == .right {
+            guard prefix.indent < 4 else { return }
+            let tab = NSAttributedString(string: "\t", attributes: NoteFonts.attributes(.init()))
+            replace(NSRange(location: para.location, length: 0), with: tab, caret: onThisLine ? caret + 1 : caret)
+        } else {
+            guard prefix.indent > 0 else { return }
+            replace(NSRange(location: para.location, length: 1), with: NSAttributedString(),
+                    caret: onThisLine && caret > para.location ? caret - 1 : caret)
+        }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
     private func toggle(_ box: CheckboxAttachment, at range: NSRange) {
         let selection = textView.selectedRange
         box.checked.toggle()
@@ -359,23 +419,63 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
 
     // MARK: Lists
 
-    struct Prefix { var kind: RichNote.ListKind; var length: Int; var number = 0 }
+    /// A line's list marker. `indent` is the number of leading tabs (nesting level);
+    /// `length` covers the tabs and the marker.
+    struct Prefix { var kind: RichNote.ListKind; var length: Int; var number = 0; var indent = 0 }
+
+    func indentLevel(atParagraphStart start: Int) -> Int {
+        let ns = textView.attributedText.string as NSString
+        var i = start
+        while i < ns.length, ns.character(at: i) == 9 { i += 1 }
+        return i - start
+    }
 
     func listPrefix(atParagraphStart start: Int) -> Prefix? {
         let text = textView.attributedText ?? NSAttributedString()
-        guard start < text.length else { return nil }
-        if text.attribute(.attachment, at: start, effectiveRange: nil) is CheckboxAttachment {
-            let hasSpace = start + 1 < text.length && (text.string as NSString).substring(with: NSRange(location: start + 1, length: 1)) == " "
-            return Prefix(kind: .checklist, length: hasSpace ? 2 : 1)
+        let indent = indentLevel(atParagraphStart: start)
+        let at = start + indent
+        guard at < text.length else { return nil }
+        if text.attribute(.attachment, at: at, effectiveRange: nil) is CheckboxAttachment {
+            let hasSpace = at + 1 < text.length && (text.string as NSString).substring(with: NSRange(location: at + 1, length: 1)) == " "
+            return Prefix(kind: .checklist, length: indent + (hasSpace ? 2 : 1), indent: indent)
         }
-        let line = (text.string as NSString).substring(from: start).prefix { $0 != "\n" }
-        if line.hasPrefix("• ") { return Prefix(kind: .bullet, length: 2) }
-        if line.hasPrefix("– ") { return Prefix(kind: .dash, length: 2) }
+        let line = (text.string as NSString).substring(from: at).prefix { $0 != "\n" }
+        if line.hasPrefix("• ") { return Prefix(kind: .bullet, length: indent + 2, indent: indent) }
+        if line.hasPrefix("– ") { return Prefix(kind: .dash, length: indent + 2, indent: indent) }
         let digits = line.prefix { $0.isNumber }
         if !digits.isEmpty, digits.count <= 3, line.dropFirst(digits.count).hasPrefix(". "), let n = Int(digits) {
-            return Prefix(kind: .numbered, length: digits.count + 2, number: n)
+            return Prefix(kind: .numbered, length: indent + digits.count + 2, number: n, indent: indent)
         }
         return nil
+    }
+
+    static let indentStep: CGFloat = 28
+
+    /// Each level is one tab. Wrapped lines of a list item line up under its text.
+    func applyIndents() {
+        let ts = textView.textStorage
+        let ns = ts.string as NSString
+        var loc = 0
+        ts.beginEditing()
+        while loc < ns.length {
+            let para = ns.paragraphRange(for: NSRange(location: loc, length: 0))
+            let indent = indentLevel(atParagraphStart: para.location)
+            var head = CGFloat(indent) * Self.indentStep
+            if let p = listPrefix(atParagraphStart: para.location) {
+                let marker = ts.attributedSubstring(from: NSRange(location: para.location + indent, length: p.length - indent))
+                head += ceil(marker.size().width)
+            }
+            let current = ts.attribute(.paragraphStyle, at: para.location, effectiveRange: nil) as? NSParagraphStyle
+            if current?.headIndent != head || current?.defaultTabInterval != Self.indentStep {
+                let style = NSMutableParagraphStyle()
+                style.tabStops = []
+                style.defaultTabInterval = Self.indentStep
+                style.headIndent = head
+                ts.addAttribute(.paragraphStyle, value: style, range: para)
+            }
+            loc = NSMaxRange(para)
+        }
+        ts.endEditing()
     }
 
     func makeMarker(_ kind: RichNote.ListKind, number: Int) -> NSAttributedString {
@@ -397,27 +497,33 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
         let ns = textView.attributedText.string as NSString
         let para = ns.paragraphRange(for: NSRange(location: textView.selectedRange.location, length: 0))
         let existing = listPrefix(atParagraphStart: para.location)
+        let start = para.location + indentLevel(atParagraphStart: para.location)
         let caret = textView.selectedRange.location
         if let existing {
-            let r = NSRange(location: para.location, length: existing.length)
+            let r = NSRange(location: start, length: existing.length - existing.indent)
             if existing.kind == kind {
-                replace(r, with: NSAttributedString(), caret: max(para.location, caret - existing.length))
+                replace(r, with: NSAttributedString(), caret: max(start, caret - r.length))
             } else {
                 let marker = makeMarker(kind, number: 1)
-                replace(r, with: marker, caret: max(para.location + marker.length, caret - existing.length + marker.length))
+                replace(r, with: marker, caret: max(start + marker.length, caret - r.length + marker.length))
             }
         } else {
             let marker = makeMarker(kind, number: 1)
-            replace(NSRange(location: para.location, length: 0), with: marker, caret: caret + marker.length)
+            replace(NSRange(location: start, length: 0), with: marker, caret: max(caret, start) + marker.length)
         }
     }
 
+    /// Edits in place and tells the keyboard, so auto-capitalisation and suggestions
+    /// follow the new text (e.g. a capital letter after Return adds a list marker).
     private func replace(_ range: NSRange, with s: NSAttributedString, caret: Int) {
-        let m = NSMutableAttributedString(attributedString: textView.attributedText)
-        m.replaceCharacters(in: range, with: s)
         let typing = textView.typingAttributes
-        textView.attributedText = m
-        textView.selectedRange = NSRange(location: min(caret, m.length), length: 0)
+        textView.inputDelegate?.selectionWillChange(textView)
+        textView.inputDelegate?.textWillChange(textView)
+        textView.textStorage.replaceCharacters(in: range, with: s)
+        applyIndents()
+        textView.selectedRange = NSRange(location: min(caret, textView.textStorage.length), length: 0)
+        textView.inputDelegate?.textDidChange(textView)
+        textView.inputDelegate?.selectionDidChange(textView)
         textView.typingAttributes = typing
         version += 1
         userEdited = true
