@@ -224,6 +224,7 @@ struct NoteEditorView: View {
     /// Where and when the last tap in the body landed (to spot taps on a checklist circle).
     @State private var lastTap: (x: CGFloat, at: Date)?
     @FocusState private var bodyFocused: Bool
+    @FocusState private var titleFocused: Bool
 
     private var linkedRound: Round? { rounds.first { $0.id == note.roundID } }
 
@@ -234,6 +235,7 @@ struct NoteEditorView: View {
                     .font(.footnote).foregroundStyle(Theme.secondaryText)
                     .frame(maxWidth: .infinity)
                 TextField("Title", text: $note.title, axis: .vertical)
+                    .focused($titleFocused)
                     .font(.title.bold())
                 if note.linkLabel != nil { linkCard }
                 TextEditor(text: $text, selection: $selection)
@@ -256,7 +258,7 @@ struct NoteEditorView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 ShareLink(item: "\(note.displayTitle)\n\n\(note.body)") { Image(systemName: "square.and.arrow.up").offset(y: -1.5) }  // optically centred
-                Button { bodyFocused = false; dismiss() } label: { Image(systemName: "checkmark") }
+                Button { bodyFocused = false; titleFocused = false; dismiss() } label: { Image(systemName: "checkmark") }
                     .buttonStyle(.glassProminent)
                     .tint(Theme.blue)
             }
@@ -264,7 +266,7 @@ struct NoteEditorView: View {
         .tint(Theme.blue)
         // Like Notes, the format panel takes the keyboard's place; the selection is kept.
         .safeAreaInset(edge: .bottom) {
-            if bodyFocused {
+            if bodyFocused || titleFocused {
                 formatBar
             } else if showFormat {
                 FormatPanel(current: currentFormat, apply: applyFormat, list: { toggleList($0) }) {
@@ -278,6 +280,7 @@ struct NoteEditorView: View {
             }
         }
         .onChange(of: bodyFocused) { if bodyFocused { withAnimation(.snappy) { showFormat = false } } }
+        .onChange(of: titleFocused) { if titleFocused { withAnimation(.snappy) { showFormat = false } } }
         .onAppear(perform: load)
         .onChange(of: text) { old, new in
             guard loaded else { return }
@@ -304,15 +307,15 @@ struct NoteEditorView: View {
         HStack {
             GlassEffectContainer {
                 HStack(spacing: 22) {
-                    Button { bodyFocused = false; withAnimation(.snappy) { showFormat = true } } label: {
+                    Button { bodyFocused = false; titleFocused = false; withAnimation(.snappy) { showFormat = true } } label: {
                         Image(systemName: "textformat")
                     }
                     .accessibilityLabel("Format")
-                    Button { toggleList(.checklist) } label: { Image(systemName: "checklist") }
+                    Button { moveToBody(); toggleList(.checklist) } label: { Image(systemName: "checklist") }
                         .accessibilityLabel("Checklist")
-                    Button { toggleList(.bullet) } label: { Image(systemName: "list.bullet") }
+                    Button { moveToBody(); toggleList(.bullet) } label: { Image(systemName: "list.bullet") }
                         .accessibilityLabel("Bulleted List")
-                    Button { bodyFocused = false; showPhotoPicker = true } label: { Image(systemName: "photo.badge.plus") }
+                    Button { bodyFocused = false; titleFocused = false; showPhotoPicker = true } label: { Image(systemName: "photo.badge.plus") }
                         .accessibilityLabel("Add Photos")
                 }
                 .font(.system(size: 19, weight: .medium))
@@ -321,7 +324,7 @@ struct NoteEditorView: View {
                 .glassEffect(.regular.interactive(), in: Capsule())
             }
             Spacer()
-            Button { bodyFocused = false } label: {
+            Button { bodyFocused = false; titleFocused = false } label: {
                 Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).frame(width: 48, height: 48)
             }
             .glassEffect(.regular.interactive(), in: Circle())
@@ -332,6 +335,16 @@ struct NoteEditorView: View {
         .padding(.horizontal, 16)
         .padding(.bottom, 10)
         .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    /// List buttons pressed while typing the title start the list in the body.
+    private func moveToBody() {
+        guard titleFocused else { return }
+        titleFocused = false
+        bodyFocused = true
+        if text.characters.isEmpty {
+            selection = AttributedTextSelection(insertionPoint: text.startIndex)
+        }
     }
 
     // MARK: Linked end
