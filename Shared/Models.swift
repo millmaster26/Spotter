@@ -41,6 +41,8 @@ final class Round {
     var arrowsPerEnd: Int
     var shots: [Shot]
     var finished: Bool
+    /// The sight mark used for this round (last value if it was adjusted mid-round).
+    var sightMark: Double? = nil
 
     init(id: UUID = UUID(), startDate: Date = .now, distance: Int, faceCm: Int,
          endsPlanned: Int, arrowsPerEnd: Int, shots: [Shot] = [], finished: Bool = false, endDate: Date? = nil) {
@@ -70,6 +72,45 @@ final class Round {
 
     var duration: TimeInterval { (endDate ?? .now).timeIntervalSince(startDate) }
     var formatLine: String { "\(distance) m · \(endsPlanned) ends × \(arrowsPerEnd)" }
+}
+
+/// The archer's sight setting for one distance, e.g. 70 m → 8.1.
+@Model
+final class SightMark {
+    @Attribute(.unique) var distance: Int
+    var value: Double
+    var updated: Date
+
+    init(distance: Int, value: Double, updated: Date = .now) {
+        self.distance = distance
+        self.value = value
+        self.updated = updated
+    }
+
+    /// "8.1", "4.25" — no trailing zeros.
+    static func format(_ v: Double) -> String {
+        var s = String(format: "%.2f", v)
+        while s.hasSuffix("0") { s.removeLast() }
+        if s.hasSuffix(".") { s.removeLast() }
+        return s
+    }
+
+    @MainActor
+    static func value(for distance: Int, in ctx: ModelContext) -> Double? {
+        let d = distance
+        return (try? ctx.fetch(FetchDescriptor<SightMark>(predicate: #Predicate { $0.distance == d })))?.first?.value
+    }
+
+    /// Saves a new mark for a distance (used when adjusting mid-round).
+    @MainActor
+    static func set(_ value: Double, for distance: Int, in ctx: ModelContext) {
+        let d = distance
+        if let m = (try? ctx.fetch(FetchDescriptor<SightMark>(predicate: #Predicate { $0.distance == d })))?.first {
+            m.value = value; m.updated = .now
+        } else {
+            ctx.insert(SightMark(distance: distance, value: value))
+        }
+    }
 }
 
 @Model
@@ -148,7 +189,7 @@ final class NoteAttachment {
 enum AppStore {
     @MainActor
     static func makeContainer() -> ModelContainer {
-        let schema = Schema([Round.self, Favorite.self, Note.self, NoteAttachment.self])
+        let schema = Schema([Round.self, Favorite.self, Note.self, NoteAttachment.self, SightMark.self])
         let container = try! ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema))
         seedIfNeeded(container.mainContext)
         return container

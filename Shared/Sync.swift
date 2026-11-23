@@ -5,10 +5,12 @@ import WatchConnectivity
 struct RoundDTO: Codable {
     var id: UUID, startDate: Date, endDate: Date?, distance: Int, faceCm: Int
     var endsPlanned: Int, arrowsPerEnd: Int, shots: [Shot], finished: Bool
+    var sightMark: Double?
 
     init(_ r: Round) {
         id = r.id; startDate = r.startDate; endDate = r.endDate; distance = r.distance; faceCm = r.faceCm
         endsPlanned = r.endsPlanned; arrowsPerEnd = r.arrowsPerEnd; shots = r.shots; finished = r.finished
+        sightMark = r.sightMark
     }
 }
 
@@ -56,6 +58,12 @@ final class SyncManager: NSObject, WCSessionDelegate {
         WCSession.default.transferUserInfo(["round": data])
     }
 
+    /// Watch → phone: a sight mark changed mid-round.
+    func send(sightMark value: Double, distance: Int) {
+        guard WCSession.isSupported() else { return }
+        WCSession.default.transferUserInfo(["sights": [String(distance): value]])
+    }
+
     func send(note: Note) {
         guard WCSession.isSupported(), let data = try? encoder.encode(NoteDTO(note)) else { return }
         WCSession.default.transferUserInfo(["note": data])
@@ -69,9 +77,11 @@ final class SyncManager: NSObject, WCSessionDelegate {
               let ctx = container?.mainContext else { return }
         let favs = (try? ctx.fetch(FetchDescriptor<Favorite>(sortBy: [SortDescriptor(\.order)]))) ?? []
         let notes = (try? ctx.fetch(FetchDescriptor<Note>(sortBy: [SortDescriptor(\.modified, order: .reverse)]))) ?? []
+        let marks = (try? ctx.fetch(FetchDescriptor<SightMark>())) ?? []
+        let sights = Dictionary(uniqueKeysWithValues: marks.map { (String($0.distance), $0.value) })
         guard let f = try? encoder.encode(favs.map(FavoriteDTO.init)),
               let n = try? encoder.encode(notes.prefix(30).map(NoteDTO.init)) else { return }
-        try? WCSession.default.updateApplicationContext(["favorites": f, "notes": n])
+        try? WCSession.default.updateApplicationContext(["favorites": f, "notes": n, "sights": sights])
         #endif
     }
 
@@ -155,7 +165,7 @@ final class SyncManager: NSObject, WCSessionDelegate {
             let existing = try? ctx.fetch(FetchDescriptor<Round>(predicate: #Predicate { $0.id == id })).first
             let r = existing ?? Round(id: dto.id, startDate: dto.startDate, distance: dto.distance, faceCm: dto.faceCm,
                                       endsPlanned: dto.endsPlanned, arrowsPerEnd: dto.arrowsPerEnd)
-            r.shots = dto.shots; r.finished = dto.finished; r.endDate = dto.endDate
+            r.shots = dto.shots; r.finished = dto.finished; r.endDate = dto.endDate; r.sightMark = dto.sightMark
             if existing == nil { ctx.insert(r) }
         }
         if let data = payload["note"] as? Data, let dto = try? decoder.decode(NoteDTO.self, from: data) {
@@ -173,6 +183,12 @@ final class SyncManager: NSObject, WCSessionDelegate {
                 ctx.delete(n)
             }
             #endif
+        }
+        if let sights = payload["sights"] as? [String: Double] {
+            #if os(watchOS)
+            for m in (try? ctx.fetch(FetchDescriptor<SightMark>())) ?? [] where sights[String(m.distance)] == nil { ctx.delete(m) }
+            #endif
+            for (d, v) in sights { if let d = Int(d) { SightMark.set(v, for: d, in: ctx) } }
         }
         if let data = payload["favorites"] as? Data, let dtos = try? decoder.decode([FavoriteDTO].self, from: data) {
             let current = (try? ctx.fetch(FetchDescriptor<Favorite>())) ?? []

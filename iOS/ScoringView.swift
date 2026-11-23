@@ -5,6 +5,7 @@ struct ScoringView: View {
     @Environment(\.modelContext) private var ctx
     @Environment(AppRouter.self) private var router
     @Query(sort: \Favorite.order) private var favorites: [Favorite]
+    @Query private var sightMarks: [SightMark]
     @State private var showNewRound = false
     @State private var editing: Favorite?
     @State private var pendingStart: Round?
@@ -18,7 +19,7 @@ struct ScoringView: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                 ForEach(favorites) { fav in
-                    FavoriteCard(favorite: fav) { start(fav) }
+                    FavoriteCard(favorite: fav, sightMark: sightMarks.first { $0.distance == fav.distance }?.value) { start(fav) }
                         .listRowInsets(EdgeInsets(top: 0, leading: Layout.margin, bottom: Layout.cardSpacing, trailing: Layout.margin))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
@@ -87,6 +88,7 @@ struct ScoringView: View {
 
 struct FavoriteCard: View {
     let favorite: Favorite
+    var sightMark: Double? = nil
     var onPlay: () -> Void
 
     var body: some View {
@@ -95,6 +97,9 @@ struct FavoriteCard: View {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text("\(favorite.distance)").font(.system(size: 36, weight: .bold, design: .rounded))
                     Text("m").font(.system(size: 22, weight: .bold, design: .rounded)).opacity(0.85)
+                }
+                if let sightMark {
+                    SightMarkBadge(value: sightMark).padding(.leading, 6)
                 }
                 Spacer()
                 Button(action: onPlay) {
@@ -127,3 +132,16 @@ struct FavoriteCard: View {
     }
 }
 
+
+/// "⌖ 8.1" — the sight mark for a distance.
+struct SightMarkBadge: View {
+    var value: Double
+    var body: some View {
+        Label(SightMark.format(value), systemImage: "scope")
+            .font(.system(.subheadline, design: .rounded).weight(.bold))
+            .foregroundStyle(Theme.yellow)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(Capsule().fill(Theme.yellow.opacity(0.16)))
+            .accessibilityLabel("Sight mark \(SightMark.format(value))")
+    }
+}

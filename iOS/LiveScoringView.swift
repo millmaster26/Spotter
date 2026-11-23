@@ -18,6 +18,7 @@ struct LiveScoringView: View {
     @State private var showAllEnds = false
     @State private var showControls = false
     @State private var noteToEdit: Note?
+    @State private var adjustingSight = false
     /// Where the unzoomed target sits (global coordinates), between the header and the end panel.
     @State private var slot: CGRect = .zero
 
@@ -56,6 +57,16 @@ struct LiveScoringView: View {
         .sheet(item: $noteToEdit) { note in
             NavigationStack { NoteEditorView(note: note, canOpenLink: false) }
         }
+        .sheet(isPresented: $adjustingSight) {
+            SightAdjustSheet(distance: session.round.distance,
+                             value: session.round.sightMark ?? SightMark.value(for: session.round.distance, in: ctx) ?? 5) { v in
+                session.round.sightMark = v
+                SightMark.set(v, for: session.round.distance, in: ctx)
+                try? ctx.save()
+                SyncManager.shared.pushContextToWatch()
+            }
+            .presentationDetents([.height(250)])
+        }
         .sensoryFeedback(.impact(weight: .light), trigger: session.pending.count)
         .environment(\.scoresHidden, hidden)
     }
@@ -86,6 +97,20 @@ struct LiveScoringView: View {
             GlassIconButton(systemName: "list.bullet.clipboard", tint: Theme.blue) { newNote() }
         }
         .padding(.top, 4)
+        .overlay(alignment: .bottomLeading) { sightChip.offset(y: 44) }
+    }
+
+    /// Current sight mark; tap to nudge it between ends.
+    private var sightChip: some View {
+        Button { adjustingSight = true } label: {
+            Label(session.round.sightMark.map(SightMark.format) ?? "Sight", systemImage: "scope")
+                .font(.system(.subheadline, design: .rounded).weight(.bold))
+                .foregroundStyle(Theme.yellow)
+                .padding(.horizontal, 12).frame(height: 32)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: Capsule())
+        .accessibilityLabel("Sight mark \(session.round.sightMark.map(SightMark.format) ?? "not set"). Adjust")
     }
 
     // MARK: Target
@@ -409,5 +434,51 @@ struct ScorecardView: View {
     private func headerCell(_ s: String, width: CGFloat? = nil) -> some View {
         Text(s).font(.caption.weight(.semibold)).foregroundStyle(Theme.secondaryText)
             .frame(maxWidth: width == nil ? .infinity : nil).frame(width: width)
+    }
+}
+
+/// Mid-round sight adjustment: big number, −/+ in 0.1 steps, saved to the profile.
+struct SightAdjustSheet: View {
+    let distance: Int
+    @State var value: Double
+    var onSave: (Double) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    init(distance: Int, value: Double, onSave: @escaping (Double) -> Void) {
+        self.distance = distance
+        self._value = State(initialValue: value)
+        self.onSave = onSave
+    }
+
+    var body: some View {
+        VStack(spacing: 18) {
+            HStack {
+                Text("Sight Mark · \(distance) m").font(.headline)
+                Spacer()
+                Button { onSave(value); dismiss() } label: { Image(systemName: "checkmark") }
+                    .buttonStyle(.glassProminent).tint(Theme.yellow)
+            }
+            HStack(spacing: 28) {
+                step("minus") { value = max(0, (value - 0.1) * 100).rounded() / 100 }
+                Text(SightMark.format(value))
+                    .font(.system(size: 56, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(Theme.yellow)
+                    .contentTransition(.numericText(value: value))
+                    .frame(minWidth: 120)
+                step("plus") { value = ((value + 0.1) * 100).rounded() / 100 }
+            }
+            .animation(.snappy, value: value)
+            Text("Saved to your profile for \(distance) m.").font(.footnote).foregroundStyle(Theme.secondaryText)
+        }
+        .padding(20)
+        .sensoryFeedback(.selection, trigger: value)
+    }
+
+    private func step(_ icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: 24, weight: .bold)).frame(width: 60, height: 60)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: Circle())
     }
 }

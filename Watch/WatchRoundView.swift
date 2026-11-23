@@ -22,6 +22,13 @@ struct WatchRoundView: View {
     }
 
     var body: some View {
+        content
+            .onAppear {
+                if round.sightMark == nil { round.sightMark = SightMark.value(for: round.distance, in: ctx) }
+            }
+    }
+
+    @ViewBuilder private var content: some View {
         if finished {
             WatchRoundSummaryView(round: round, calories: calories, onDone: onClose)
                 .transition(.opacity)
@@ -55,9 +62,16 @@ struct WatchRoundView: View {
             // centred toolbar slot).
             .overlay(alignment: .top) {
                 if page == 0 && !showControls {
-                    Text("End \(min(session.currentEnd + 1, round.endsPlanned))")
-                        .font(.system(.headline, design: .rounded))
-                        .foregroundStyle(Theme.yellow)
+                    VStack(spacing: 0) {
+                        Text("End \(min(session.currentEnd + 1, round.endsPlanned))")
+                            .font(.system(.headline, design: .rounded))
+                            .foregroundStyle(Theme.yellow)
+                        if let mark = round.sightMark {
+                            Label(SightMark.format(mark), systemImage: "scope")
+                                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                .foregroundStyle(Theme.secondaryText)
+                        }
+                    }
                         .padding(.top, 26)
                         .ignoresSafeArea()
                         .allowsHitTesting(false)
@@ -273,6 +287,7 @@ struct WatchControlsOverlay: View {
     var onResume: () -> Void
     var onEnd: () -> Void
     private var workout = WorkoutManager.shared
+    @Environment(\.modelContext) private var ctx
 
     init(session: ScoringSession, onResume: @escaping () -> Void, onEnd: @escaping () -> Void) {
         self.session = session
@@ -292,6 +307,14 @@ struct WatchControlsOverlay: View {
                         .foregroundStyle(Theme.yellow)
                 }
                 if workout.isActive { HeartRateLabel(bpm: workout.heartRate) }
+                if let mark = session.round.sightMark {
+                    HStack(spacing: 10) {
+                        sightStep("minus") { adjustSight(mark - 0.1) }
+                        Label(SightMark.format(mark), systemImage: "scope")
+                            .font(.system(.headline, design: .rounded)).foregroundStyle(Theme.yellow)
+                        sightStep("plus") { adjustSight(mark + 0.1) }
+                    }
+                }
                 HStack(spacing: 18) {
                     // Like Workout: Pause pauses the Health workout and turns into Resume.
                     if workout.isActive && !workout.isPaused {
@@ -307,6 +330,24 @@ struct WatchControlsOverlay: View {
                 .padding(.top, 6)
             }
         }
+    }
+
+    private func sightStep(_ icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: 13, weight: .bold)).frame(width: 30, height: 30)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: Circle())
+    }
+
+    /// Mid-round sight change: kept on this round and sent to the iPhone's profile.
+    private func adjustSight(_ v: Double) {
+        let value = (max(0, v) * 100).rounded() / 100
+        session.round.sightMark = value
+        SightMark.set(value, for: session.round.distance, in: ctx)
+        try? ctx.save()
+        SyncManager.shared.send(sightMark: value, distance: session.round.distance)
+        WKInterfaceDevice.current().play(.click)
     }
 
     private func control(_ title: String, _ icon: String, _ color: Color, _ action: @escaping () -> Void) -> some View {

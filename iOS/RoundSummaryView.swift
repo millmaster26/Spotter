@@ -96,6 +96,9 @@ struct RoundSummaryView: View {
             condition("\(round.faceCm) cm", "Face", icon: "target")
             condition("\(round.arrowsPerEnd) per end", "Arrows", icon: "arrow.up.right")
             condition("\(round.xCount)", "X's", icon: "xmark.circle")
+            if let mark = round.sightMark {
+                condition(SightMark.format(mark), "Sight", icon: "scope")
+            }
         }
         .padding(.top, 10)
     }

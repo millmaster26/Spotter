@@ -33,7 +33,9 @@ struct RoundFlowView: View {
                     .transition(.opacity)
             }
         }
-        .onAppear { if phase == .live { startWorkout() } }   // countdown turned off
+        .onAppear {
+            if round.sightMark == nil { round.sightMark = SightMark.value(for: round.distance, in: ctx) }
+        }
     }
 
     /// Apple Health archery workout for this round. With a paired Watch the Watch app is

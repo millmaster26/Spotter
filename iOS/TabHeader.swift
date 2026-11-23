@@ -33,8 +33,8 @@ struct TabHeader<Trailing: View>: View {
             Spacer()
             trailing.alignmentGuide(.titleCenter) { $0[VerticalAlignment.center] }
         }
-        // Fitness puts the large title ~7 pt higher than a default list row would.
-        .padding(.top, -1)
+        // Matches Fitness's title position; must not go negative or list rows clip the photo.
+        .padding(.top, 1)
         .padding(.bottom, Layout.titleToContent)
     }
 }

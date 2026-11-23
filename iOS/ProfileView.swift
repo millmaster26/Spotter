@@ -50,6 +50,9 @@ struct ProfileView: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Round.startDate) private var rounds: [Round]
     @Query private var notes: [Note]
+    @Query(sort: \SightMark.distance) private var sightMarks: [SightMark]
+    @State private var addingOtherDistance = false
+    @State private var otherDistance = ""
 
     @AppStorage(Settings.name) private var name = ""
     @AppStorage(Settings.bow) private var bow = "Recurve"
@@ -87,6 +90,8 @@ struct ProfileView: View {
                         LabeledContent("Draw Weight", value: "\(drawWeight) lb")
                     }
                 }
+
+                sightMarksSection
 
                 Section {
                     Toggle(isOn: $magnifier) {
@@ -171,6 +176,53 @@ struct ProfileView: View {
             }
         }
         .tint(Theme.yellow)
+    }
+
+    // MARK: Sight marks
+
+    private static let commonDistances = [18, 20, 25, 30, 40, 50, 60, 70, 90]
+
+    private var sightMarksSection: some View {
+        Section {
+            ForEach(sightMarks) { mark in
+                SightMarkRow(mark: mark) { saveMarks() }
+            }
+            .onDelete { idx in
+                idx.map { sightMarks[$0] }.forEach(ctx.delete)
+                saveMarks()
+            }
+            Menu {
+                ForEach(Self.commonDistances.filter { d in !sightMarks.contains { $0.distance == d } }, id: \.self) { d in
+                    Button("\(d) m") { addMark(d) }
+                }
+                Divider()
+                Button("Other Distance…") { otherDistance = ""; addingOtherDistance = true }
+            } label: {
+                Label("Add Distance", systemImage: "plus.circle.fill")
+            }
+        } header: {
+            Text("Sight Marks")
+        } footer: {
+            Text("Your mark shows on the Scoring card, when you start a round and while you shoot. Tap it during a round to adjust; the new mark is saved here.")
+        }
+        .alert("Distance", isPresented: $addingOtherDistance) {
+            TextField("Metres", text: $otherDistance).keyboardType(.numberPad)
+            Button("Add") { if let d = Int(otherDistance), d > 0 { addMark(d) } }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    private func addMark(_ distance: Int) {
+        guard !sightMarks.contains(where: { $0.distance == distance }) else { return }
+        // Start from the nearest saved mark so the new row is a sensible guess.
+        let guess = sightMarks.min { abs($0.distance - distance) < abs($1.distance - distance) }?.value ?? 5
+        ctx.insert(SightMark(distance: distance, value: guess))
+        saveMarks()
+    }
+
+    private func saveMarks() {
+        try? ctx.save()
+        SyncManager.shared.pushContextToWatch()
     }
 
     private var header: some View {
@@ -270,5 +322,28 @@ struct ProfileAvatar: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
+    }
+}
+
+/// "70 m ........ 8.1" with an editable value and a small stepper.
+struct SightMarkRow: View {
+    @Bindable var mark: SightMark
+    var onChange: () -> Void
+
+    var body: some View {
+        HStack {
+            Text("\(mark.distance) m").font(.body.weight(.semibold))
+            Spacer()
+            TextField("0", value: $mark.value, format: .number.precision(.fractionLength(0...2)))
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .font(.system(.body, design: .rounded).weight(.bold))
+                .foregroundStyle(Theme.yellow)
+                .frame(width: 70)
+                .onSubmit(onChange)
+            Stepper("", value: $mark.value, step: 0.1)
+                .labelsHidden()
+        }
+        .onChange(of: mark.value) { mark.updated = .now; onChange() }
     }
 }

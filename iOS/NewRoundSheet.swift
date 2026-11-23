@@ -7,6 +7,7 @@ struct NewRoundSheet: View {
     @Environment(\.modelContext) private var ctx
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Favorite.order) private var favorites: [Favorite]
+    @Query private var sightMarks: [SightMark]
 
     var editing: Favorite? = nil
     var onStart: ((Round) -> Void)? = nil
@@ -44,11 +45,14 @@ struct NewRoundSheet: View {
                             .foregroundStyle(Theme.yellow)
                         Text("\(ends) ends × \(arrows) arrows · \(ends * arrows * 10) max")
                             .font(.subheadline).foregroundStyle(Theme.secondaryText)
+                        if let mark = sightMarks.first(where: { $0.distance == distance }) {
+                            SightMarkBadge(value: mark.value).padding(.top, 6)
+                        }
                     }
                     .frame(maxWidth: .infinity)
 
                     chipSection("Distance", values: distances, unit: "m", selection: $distance, custom: $customDistance)
-                    chipSection("Target Face", values: faces, unit: "cm", selection: $face, custom: $customFace)
+                    chipSection("Target Face (cm)", values: faces, unit: "cm", unitInChips: false, selection: $face, custom: $customFace)
 
                     VStack(spacing: 0) {
                         StepperRow(title: "Ends", value: $ends, range: 1...60)
@@ -62,6 +66,7 @@ struct NewRoundSheet: View {
                 .padding(.bottom, 80)
             }
             .scrollDismissesKeyboard(.interactively)
+            .scrollContentBackground(.hidden)
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .bottom) {
                 Button(action: primaryAction) {
@@ -78,12 +83,9 @@ struct NewRoundSheet: View {
             }
         }
         .presentationDragIndicator(.visible)
-        .presentationBackground {
-            // Liquid Glass sheet: the Scoring cards stay faintly visible behind it.
-            Rectangle().fill(.clear)
-                .glassEffect(.regular.tint(.black.opacity(0.35)), in: .rect(cornerRadius: 0))
-                .ignoresSafeArea()
-        }
+        // A full-height (.large) sheet turns opaque; a partial-height one keeps the system
+        // Liquid Glass background, so the Scoring cards show through like the Figma.
+        .presentationDetents([.fraction(0.9)])
     }
 
     /// Glass close / favourite buttons either side of the title, like the Figma.
@@ -105,13 +107,14 @@ struct NewRoundSheet: View {
         }
     }
 
-    private func chipSection(_ title: String, values: [Int], unit: String, selection: Binding<Int>, custom: Binding<Bool>) -> some View {
+    private func chipSection(_ title: String, values: [Int], unit: String, unitInChips: Bool = true,
+                             selection: Binding<Int>, custom: Binding<Bool>) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.secondaryText)
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 7) {
                     ForEach(values, id: \.self) { v in
-                        chip("\(v) \(unit)", on: !custom.wrappedValue && selection.wrappedValue == v) {
+                        chip(unitInChips ? "\(v) \(unit)" : "\(v)", on: !custom.wrappedValue && selection.wrappedValue == v) {
                             custom.wrappedValue = false; selection.wrappedValue = v
                         }
                     }
@@ -120,7 +123,7 @@ struct NewRoundSheet: View {
             }
             if custom.wrappedValue {
                 HStack {
-                    Text("Custom \(title.lowercased())")
+                    Text("Custom \(title.replacingOccurrences(of: " (\(unit))", with: "").lowercased())")
                     Spacer()
                     TextField("0", value: selection, format: .number)
                         .keyboardType(.numberPad)

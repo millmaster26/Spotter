@@ -25,6 +25,11 @@ enum SampleData {
             ctx.insert(r)
             if i == 1 { seventy = r }
         }
+        for (d, v) in [(18, 4.2), (50, 6.4), (70, 8.1)] where SightMark.value(for: d, in: ctx) == nil {
+            ctx.insert(SightMark(distance: d, value: v))
+        }
+        let marks: [Int: Double] = [18: 4.2, 50: 6.4, 70: 8.1]
+        for r in eighteens + [seventy].compactMap({ $0 }) { r.sightMark = marks[r.distance] }
         let notes: [(String, String, Bool, String?, Int)] = [
             ("Sight marks", "18 m 4.2 · 70 m 8.1\n50 m 6.4", true, nil, -2),
             ("Form checklist", "Relax bow hand, hold at anchor, follow through", true, nil, -4),
@@ -49,6 +54,7 @@ enum SampleData {
     static func erase(_ ctx: ModelContext) {
         try? ctx.delete(model: Round.self)
         try? ctx.delete(model: Note.self)
+        try? ctx.delete(model: SightMark.self)
         try? ctx.save()
         SyncManager.shared.pushContextToWatch()
     }
