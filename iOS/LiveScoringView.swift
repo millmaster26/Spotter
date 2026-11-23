@@ -11,18 +11,31 @@ struct LiveScoringView: View {
     @State private var pinchStartZoom: CGFloat = 1
     @State private var isPinching = false
     @State private var touch: CGPoint?
+    @AppStorage(Settings.magnifier) private var showMagnifier = true
+    @AppStorage(Settings.hideScores) private var hideScores = false
+    @State private var peeking = false
+    private var hidden: Bool { hideScores && !peeking }
     @State private var showAllEnds = false
     @State private var showControls = false
     @State private var noteToEdit: Note?
+    /// Where the unzoomed target sits (global coordinates), between the header and the end panel.
+    @State private var slot: CGRect = .zero
 
-    private let lensSize: CGFloat = 130
+    private let lensSize: CGFloat = 140
     private let lensLift: CGFloat = 115
+    private let lensMagnification: CGFloat = 4.5
 
     var body: some View {
         ZStack {
+            // The face is drawn full-screen so a zoomed target runs underneath the glass
+            // header, end panel and buttons instead of being cropped to its slot.
+            targetLayer.ignoresSafeArea()
+
             VStack(spacing: 12) {
                 header
-                targetArea
+                Color.clear
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { slot = $0 }
+                    .allowsHitTesting(false)
                 endPanel
                 actions
             }
@@ -38,11 +51,13 @@ struct LiveScoringView: View {
         }
         .sheet(isPresented: $showAllEnds) {
             AllEndsSheet(session: session).presentationDetents([.medium, .large])
+                .environment(\.scoresHidden, hideScores)
         }
         .sheet(item: $noteToEdit) { note in
-            NavigationStack { NoteEditorView(note: note) }
+            NavigationStack { NoteEditorView(note: note, canOpenLink: false) }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: session.pending.count)
+        .environment(\.scoresHidden, hidden)
     }
 
     // MARK: Header
@@ -54,8 +69,15 @@ struct LiveScoringView: View {
             VStack(spacing: 1) {
                 Text(session.endLabel).font(.headline)
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    Text("\(session.round.distance) m · \(session.round.duration.clock)")
-                        .font(.footnote.monospacedDigit()).foregroundStyle(Theme.secondaryText)
+                    HStack(spacing: 4) {
+                        Text("\(session.round.distance) m · \(session.round.duration.clock)")
+                        if let bpm = WorkoutManager.shared.heartRate {
+                            Text("·")
+                            Image(systemName: "heart.fill").foregroundStyle(Theme.red).font(.caption2)
+                            Text("\(Int(bpm))")
+                        }
+                    }
+                    .font(.footnote.monospacedDigit()).foregroundStyle(Theme.secondaryText)
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 6)
@@ -68,25 +90,26 @@ struct LiveScoringView: View {
 
     // MARK: Target
 
-    private var targetArea: some View {
+    private var targetLayer: some View {
         GeometryReader { geo in
-            let g = TargetGeometry(size: geo.size, zoom: zoom, focus: focus)
+            let origin = geo.frame(in: .global).origin
+            let area = slot.offsetBy(dx: -origin.x, dy: -origin.y)
+            let g = TargetGeometry(size: geo.size, zoom: zoom, focus: focus, area: area)
             ZStack {
+                Color.black
                 TargetFace(shots: session.allShots, currentEnd: session.currentEnd, zoom: zoom, focus: focus,
-                           dotSize: 11)
-                if let t = touch, !isPinching {
-                    magnifier(at: t, geometry: g, bounds: geo.size)
+                           dotSize: 11, area: area)
+                if showMagnifier, let t = touch, !isPinching {
+                    magnifier(at: t, geometry: g)
                 }
                 if zoom > 1.05 {
                     GlassIconButton(systemName: "arrow.down.right.and.arrow.up.left", size: 40) {
                         withAnimation(.snappy) { zoom = 1; focus = .zero; pinchStartZoom = 1 }
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .padding(6)
+                    .position(x: area.maxX - 26, y: area.maxY - 26)
                 }
             }
             .contentShape(Rectangle())
-            .clipped()
             .gesture(plotGesture(g))
             .simultaneousGesture(pinchGesture(g))
         }
@@ -128,24 +151,34 @@ struct LiveScoringView: View {
             }
     }
 
-    /// Liquid Glass loupe floating above the finger.
-    private func magnifier(at t: CGPoint, geometry g: TargetGeometry, bounds: CGSize) -> some View {
+    /// Liquid Glass loupe floating above the finger: the glass covers the whole lens,
+    /// refracting and catching light across a magnified view of the face under the finger.
+    private func magnifier(at t: CGPoint, geometry g: TargetGeometry) -> some View {
         let p = g.normalized(t)
         let preview = Shot(end: session.currentEnd, x: p.x, y: p.y)
-        let lensCenter = CGPoint(x: t.x, y: max(lensSize / 2, t.y - lensLift))
+        let lensCenter = CGPoint(x: t.x, y: max(lensSize / 2 + 50, t.y - lensLift))
+        let face = TargetFace(shots: session.pending + [preview], currentEnd: session.currentEnd,
+                              zoom: zoom * lensMagnification, focus: p, dotSize: 12)
+            .frame(width: lensSize, height: lensSize)
+            .clipShape(Circle())
         return ZStack {
-            TargetFace(shots: session.pending + [preview], currentEnd: session.currentEnd,
-                       zoom: zoom * 2.8, focus: p, dotSize: 10)
+            face
+            // Glass over the whole lens…
+            Circle().fill(.clear)
                 .frame(width: lensSize, height: lensSize)
-                .clipShape(Circle())
-                .overlay(Circle().strokeBorder(.white.opacity(0.85), lineWidth: 1.5).frame(width: 22, height: 22))
                 .glassEffect(.clear, in: Circle())
-                .shadow(color: .black.opacity(0.5), radius: 14, y: 8)
+            // …with the close-up fading back in sharp toward the centre.
+            face.mask(RadialGradient(stops: [.init(color: .black, location: 0),
+                                             .init(color: .black, location: 0.55),
+                                             .init(color: .clear, location: 0.95)],
+                                     center: .center, startRadius: 0, endRadius: lensSize / 2))
+            Circle().strokeBorder(.white.opacity(0.95), lineWidth: 1.5).frame(width: 24, height: 24)
             ArrowCell(shot: preview, height: 30, corner: 15,
                       font: .system(size: 16, weight: .bold, design: .rounded))
                 .frame(width: 44)
-                .offset(y: lensSize / 2 + 22)
+                .offset(y: lensSize / 2 + 24)
         }
+        .shadow(color: .black.opacity(0.45), radius: 16, y: 8)
         .position(lensCenter)
         .allowsHitTesting(false)
     }
@@ -161,6 +194,11 @@ struct LiveScoringView: View {
                 Text("Total").font(.footnote).foregroundStyle(Theme.secondaryText)
                 Text("\(session.runningTotal)").font(.system(size: 17, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.yellow)
+                    .blur(radius: hidden ? 6 : 0)
+                if hideScores {
+                    Image(systemName: peeking ? "eye" : "eye.slash")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.secondaryText)
+                }
             }
             HStack(spacing: 8) {
                 let sorted = session.pendingSorted
@@ -170,6 +208,7 @@ struct LiveScoringView: View {
                 }
                 Text("\(session.pendingTotal)")
                     .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .blur(radius: hidden ? 7 : 0)
                     .frame(width: 56, height: session.arrowsPerEnd > 4 ? 44 : 52)
                     .background(RoundedRectangle(cornerRadius: 12).fill(.white.opacity(0.1)))
             }
@@ -178,6 +217,11 @@ struct LiveScoringView: View {
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 28))
         .contentShape(Rectangle())
         .onTapGesture { showAllEnds = true }
+        // Focus mode: touch and hold to peek at the numbers.
+        .onLongPressGesture(minimumDuration: 0.3, perform: {}, onPressingChanged: { pressing in
+            guard hideScores else { return }
+            withAnimation(.easeOut(duration: 0.15)) { peeking = pressing }
+        })
     }
 
     private var actions: some View {
@@ -220,25 +264,47 @@ struct LiveScoringView: View {
 /// Workout-style Pause / End controls.
 struct ControlsOverlay: View {
     let session: ScoringSession
+    @AppStorage(Settings.hideScores) private var hideScores = false
     var onResume: () -> Void
     var onEnd: () -> Void
+    private let workout = WorkoutManager.shared
 
     var body: some View {
         ZStack {
+            // Heavy, dark blur like the Figma: the round is still visible behind, but recessed.
             Rectangle().fill(.ultraThinMaterial).ignoresSafeArea()
-                .onTapGesture(perform: onResume)
+                .overlay(Color.black.opacity(0.55).ignoresSafeArea())
             VStack(spacing: 40) {
                 VStack(spacing: 6) {
-                    Text(session.endLabel).font(.title2.weight(.semibold))
-                    Text("\(session.round.distance) m · \(session.round.duration.clock) · \(session.runningTotal) points")
+                    Text(workout.isPaused ? "Paused" : session.endLabel).font(.title2.weight(.semibold))
+                    Text(hideScores ? "\(session.round.distance) m · \(session.round.duration.clock)"
+                         : "\(session.round.distance) m · \(session.round.duration.clock) · \(session.runningTotal) points")
                         .foregroundStyle(Theme.secondaryText)
                 }
                 HStack(spacing: 44) {
-                    bigButton("Pause", icon: "pause.fill", color: Theme.yellow, action: onResume)
+                    // Like Workout: Pause pauses the Health workout and turns into Resume.
+                    if workout.isActive && !workout.isPaused {
+                        bigButton("Pause", icon: "pause.fill", color: Theme.yellow) { setPaused(true) }
+                    } else {
+                        bigButton("Resume", icon: "play.fill", color: Theme.yellow) {
+                            if workout.isPaused { setPaused(false) }
+                            onResume()
+                        }
+                    }
                     bigButton("End", icon: "xmark", color: Theme.red, action: onEnd)
                 }
-                Text("Tap anywhere to resume").font(.footnote).foregroundStyle(Theme.secondaryText)
             }
+        }
+    }
+
+    private func setPaused(_ paused: Bool) {
+        if workout.recordingOnWatch {
+            SyncManager.shared.sendWorkout(paused ? "pause" : "resume")
+            workout.isPaused = paused
+        } else if paused {
+            workout.pause()
+        } else {
+            workout.resume()
         }
     }
 
@@ -257,6 +323,7 @@ struct ControlsOverlay: View {
 
 struct AllEndsSheet: View {
     let session: ScoringSession
+    @AppStorage(Settings.hideScores) private var hideScores = false
 
     var body: some View {
         ScrollView {
@@ -266,11 +333,15 @@ struct AllEndsSheet: View {
                     Spacer()
                     Text("Total").foregroundStyle(Theme.secondaryText)
                     Text("\(session.runningTotal)").font(.title3.bold().monospacedDigit()).foregroundStyle(Theme.yellow)
+                        .blur(radius: hideScores ? 7 : 0)
                 }
-                ScorecardView(round: session.round, pending: session.pending, currentEnd: session.currentEnd)
-                HStack(spacing: 8) {
-                    statPill("Avg Arrow", String(format: "%.1f", averageArrow))
-                    statPill("Avg End", String(format: "%.1f", session.round.avgEnd))
+                ScorecardView(round: session.round, pending: session.pending, currentEnd: session.currentEnd,
+                              hideNumbers: hideScores)
+                if !hideScores {
+                    HStack(spacing: 8) {
+                        statPill("Avg Arrow", String(format: "%.1f", averageArrow))
+                        statPill("Avg End", String(format: "%.1f", session.round.avgEnd))
+                    }
                 }
             }
             .padding(20)
@@ -296,6 +367,7 @@ struct ScorecardView: View {
     let round: Round
     var pending: [Shot] = []
     var currentEnd: Int? = nil
+    var hideNumbers = false
 
     var body: some View {
         let ends = round.endsPlanned
@@ -327,8 +399,10 @@ struct ScorecardView: View {
                           font: .system(size: small ? 13 : 15, weight: .bold, design: .rounded))
             }
             Text(shots.isEmpty ? "" : "\(endScore)").font(.system(size: 15, weight: .bold, design: .rounded)).frame(width: 44)
+                .blur(radius: hideNumbers ? 6 : 0)
             Text(shots.isEmpty ? "" : "\(running)").font(.system(size: 15, weight: .bold, design: .rounded))
                 .foregroundStyle(isCurrent ? Theme.yellow : Theme.secondaryText).frame(width: 44)
+                .blur(radius: hideNumbers ? 6 : 0)
         }
     }
 

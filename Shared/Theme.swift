@@ -30,3 +30,13 @@ enum Theme {
         }
     }
 }
+
+extension Date {
+    /// Real dates, never "3 days ago": the time for today, "Nov 18" this year, "Nov 18, 2025" before.
+    var shortLabel: String {
+        let cal = Calendar.current
+        if cal.isDateInToday(self) { return formatted(date: .omitted, time: .shortened) }
+        if cal.isDate(self, equalTo: .now, toGranularity: .year) { return formatted(.dateTime.month(.abbreviated).day()) }
+        return formatted(.dateTime.month(.abbreviated).day().year())
+    }
+}

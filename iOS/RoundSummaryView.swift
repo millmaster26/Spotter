@@ -52,7 +52,14 @@ struct RoundSummaryView: View {
 
     private var hero: some View {
         ZStack(alignment: .bottomLeading) {
-            GroupPlot(shots: round.shots, zoomFactor: 1.25, showGroup: false)
+            // Target centred on the bullseye (not the group), sitting above the title block.
+            GeometryReader { geo in
+                ZStack {
+                    Color.black
+                    TargetFace(shots: round.shots, currentEnd: nil, zoom: 1.3, dotSize: 12,
+                               area: CGRect(x: 0, y: 30, width: geo.size.width, height: geo.size.height * 0.62))
+                }
+            }
                 .frame(height: 440)
                 .clipped()
                 .overlay(LinearGradient(stops: [.init(color: .black.opacity(0.15), location: 0),

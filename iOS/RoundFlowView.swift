@@ -6,7 +6,7 @@ struct RoundFlowView: View {
     let round: Round
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var ctx
-    @State private var phase: Phase = .countdown
+    @State private var phase: Phase = UserDefaults.standard.object(forKey: Settings.countdown) as? Bool == false ? .live : .countdown
     @State private var session: ScoringSession
 
     enum Phase { case countdown, live, summary }
@@ -21,7 +21,10 @@ struct RoundFlowView: View {
             Color.black.ignoresSafeArea()
             switch phase {
             case .countdown:
-                CountdownView(title: round.title) { withAnimation(.easeOut(duration: 0.3)) { phase = .live } }
+                CountdownView(title: round.title) {
+                    withAnimation(.easeOut(duration: 0.3)) { phase = .live }
+                    startWorkout()
+                }
             case .live:
                 LiveScoringView(session: session, onFinish: finish)
                     .transition(.opacity)
@@ -30,10 +33,44 @@ struct RoundFlowView: View {
                     .transition(.opacity)
             }
         }
+        .onAppear { if phase == .live { startWorkout() } }   // countdown turned off
+    }
+
+    /// Apple Health archery workout for this round. With a paired Watch the Watch app is
+    /// launched to record it (heart rate from the wrist, like lifting apps); otherwise
+    /// the iPhone runs the workout itself.
+    private func startWorkout() {
+        guard WorkoutManager.enabled, WorkoutManager.available else { return }
+        let w = WorkoutManager.shared
+        let config = WorkoutManager.configuration(distance: round.distance)
+        Task {
+            if SyncManager.shared.canRecordOnWatch {
+                await w.requestAuthorization()
+                if (try? await w.store.startWatchApp(toHandle: config)) != nil {
+                    w.recordingOnWatch = true
+                    w.isActive = true
+                    w.startDate = .now
+                    return
+                }
+            }
+            await w.start(configuration: config)
+        }
+    }
+
+    private func endWorkout(save: Bool) {
+        let w = WorkoutManager.shared
+        let meta = WorkoutManager.metadata(for: round)
+        if w.recordingOnWatch {
+            SyncManager.shared.sendWorkout(save ? "save" : "discard", metadata: meta)
+            w.reset()
+        } else {
+            Task { await w.end(metadata: meta, save: save) }
+        }
     }
 
     private func finish() {
         if session.round.shots.isEmpty && session.pending.isEmpty {
+            endWorkout(save: false)
             ctx.delete(round)   // nothing shot: discard
             try? ctx.save()
             dismiss()
@@ -41,6 +78,7 @@ struct RoundFlowView: View {
         }
         session.finish()
         try? ctx.save()
+        endWorkout(save: true)
         withAnimation(.easeOut(duration: 0.3)) { phase = .summary }
     }
 }

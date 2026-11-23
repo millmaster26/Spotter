@@ -102,6 +102,11 @@ final class Note {
     var roundID: UUID?
     var endIndex: Int?
     var linkLabel: String?   // e.g. "70 m · End 4"
+    /// Formatted body (bold, headings, checklists) from the iPhone editor. `body` keeps the
+    /// plain text for previews, search and the Watch.
+    var richBody: Data? = nil
+    /// Photos added from the iPhone editor (not synced to the Watch).
+    @Relationship(deleteRule: .cascade, inverse: \NoteAttachment.note) var attachments: [NoteAttachment] = []
 
     init(id: UUID = UUID(), title: String = "", body: String = "", created: Date = .now,
          pinned: Bool = false, roundID: UUID? = nil, endIndex: Int? = nil, linkLabel: String? = nil) {
@@ -128,10 +133,22 @@ final class Note {
     }
 }
 
+@Model
+final class NoteAttachment {
+    var id: UUID = UUID()
+    @Attribute(.externalStorage) var imageData: Data
+    var created: Date = Date.now
+    var note: Note?
+
+    init(imageData: Data) {
+        self.imageData = imageData
+    }
+}
+
 enum AppStore {
     @MainActor
     static func makeContainer() -> ModelContainer {
-        let schema = Schema([Round.self, Favorite.self, Note.self])
+        let schema = Schema([Round.self, Favorite.self, Note.self, NoteAttachment.self])
         let container = try! ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema))
         seedIfNeeded(container.mainContext)
         return container

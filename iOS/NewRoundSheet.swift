@@ -37,6 +37,7 @@ struct NewRoundSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
+                    sheetHeader
                     VStack(spacing: 2) {
                         Text("\(distance) m")
                             .font(.system(size: 64, weight: .bold, design: .rounded))
@@ -51,30 +52,17 @@ struct NewRoundSheet: View {
 
                     VStack(spacing: 0) {
                         StepperRow(title: "Ends", value: $ends, range: 1...60)
-                        Divider().padding(.leading, 16)
+                        Divider().padding(.horizontal, 16)
                         StepperRow(title: "Arrows per End", value: $arrows, range: 1...12)
                     }
-                    .background(RoundedRectangle(cornerRadius: 22).fill(.white.opacity(0.07)))
+                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22))
                 }
-                .padding(20)
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
                 .padding(.bottom, 80)
             }
-            .navigationTitle(editing == nil ? "New Round" : "Edit Favorite")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }
-                }
-                if editing == nil {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { saveFavorite.toggle() } label: {
-                            Image(systemName: saveFavorite ? "star.fill" : "star")
-                                .foregroundStyle(saveFavorite ? Theme.yellow : .white)
-                        }
-                        .accessibilityLabel(saveFavorite ? "Saved as favorite" : "Save as favorite")
-                    }
-                }
-            }
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .bottom) {
                 Button(action: primaryAction) {
                     Label(editing == nil ? "Start Round" : "Save", systemImage: editing == nil ? "play.fill" : "checkmark")
@@ -82,6 +70,7 @@ struct NewRoundSheet: View {
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .background(Capsule().fill(Theme.yellow))
+                        .shadow(color: Theme.yellow.opacity(0.35), radius: 18, y: 6)
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, 16)
@@ -89,18 +78,45 @@ struct NewRoundSheet: View {
             }
         }
         .presentationDragIndicator(.visible)
+        .presentationBackground {
+            // Liquid Glass sheet: the Scoring cards stay faintly visible behind it.
+            Rectangle().fill(.clear)
+                .glassEffect(.regular.tint(.black.opacity(0.35)), in: .rect(cornerRadius: 0))
+                .ignoresSafeArea()
+        }
+    }
+
+    /// Glass close / favourite buttons either side of the title, like the Figma.
+    private var sheetHeader: some View {
+        HStack {
+            GlassIconButton(systemName: "xmark") { dismiss() }
+                .accessibilityLabel("Close")
+            Spacer()
+            Text(editing == nil ? "New Round" : "Edit Favorite").font(.headline)
+            Spacer()
+            if editing == nil {
+                GlassIconButton(systemName: saveFavorite ? "star.fill" : "star", tint: Theme.yellow) {
+                    withAnimation(.snappy) { saveFavorite.toggle() }
+                }
+                .accessibilityLabel(saveFavorite ? "Saved as favorite" : "Save as favorite")
+            } else {
+                Color.clear.frame(width: 44, height: 44)
+            }
+        }
     }
 
     private func chipSection(_ title: String, values: [Int], unit: String, selection: Binding<Int>, custom: Binding<Bool>) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.secondaryText)
-            HStack(spacing: 8) {
-                ForEach(values, id: \.self) { v in
-                    chip("\(v) \(unit)", on: !custom.wrappedValue && selection.wrappedValue == v) {
-                        custom.wrappedValue = false; selection.wrappedValue = v
+            GlassEffectContainer(spacing: 8) {
+                HStack(spacing: 7) {
+                    ForEach(values, id: \.self) { v in
+                        chip("\(v) \(unit)", on: !custom.wrappedValue && selection.wrappedValue == v) {
+                            custom.wrappedValue = false; selection.wrappedValue = v
+                        }
                     }
+                    chip("Custom", on: custom.wrappedValue, fill: false) { custom.wrappedValue = true }
                 }
-                chip("Custom", on: custom.wrappedValue) { custom.wrappedValue = true }
             }
             if custom.wrappedValue {
                 HStack {
@@ -114,23 +130,26 @@ struct NewRoundSheet: View {
                         .frame(width: 70)
                     Text(unit).foregroundStyle(Theme.secondaryText)
                 }
-                .padding(14)
-                .background(RoundedRectangle(cornerRadius: 16).fill(.white.opacity(0.07)))
+                .padding(.horizontal, 16).padding(.vertical, 14)
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18))
             }
         }
     }
 
-    private func chip(_ label: String, on: Bool, action: @escaping () -> Void) -> some View {
+    /// Glass capsule chip. Number chips share the row; "Custom" hugs its text with
+    /// proper side padding so it never looks squeezed.
+    private func chip(_ label: String, on: Bool, fill: Bool = true, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
                 .font(.subheadline.weight(.semibold))
-                .lineLimit(1).minimumScaleFactor(0.7)
+                .lineLimit(1).minimumScaleFactor(0.8)
                 .foregroundStyle(on ? .black : .white)
-                .padding(.vertical, 10).padding(.horizontal, 4)
-                .frame(maxWidth: .infinity)
-                .background(Capsule().fill(on ? Theme.yellow : .white.opacity(0.1)))
+                .padding(.vertical, 11).padding(.horizontal, fill ? 6 : 14)
+                .frame(maxWidth: fill ? .infinity : nil)
+                .fixedSize(horizontal: !fill, vertical: false)
         }
         .buttonStyle(.plain)
+        .glassEffect(on ? .regular.tint(Theme.yellow).interactive() : .regular.interactive(), in: Capsule())
     }
 
     private func primaryAction() {
@@ -173,7 +192,7 @@ struct StepperRow: View {
                     .onTapGesture(count: 2) { editing = true }   // double-tap to type a custom number
                 stepButton("plus") { value = min(range.upperBound, value + 1) }
             }
-            .background(Capsule().fill(.white.opacity(0.1)))
+            .glassEffect(.regular.interactive(), in: Capsule())
         }
         .padding(.horizontal, 16)
         .frame(height: 56)

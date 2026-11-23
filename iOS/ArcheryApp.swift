@@ -21,20 +21,44 @@ struct ArcheryApp: App {
 
 enum AppTab: Hashable { case scoring, history, notes }
 
+/// Cross-tab navigation: lets a note's linked end open that round in History,
+/// and presents Profile from the root.
+@Observable final class AppRouter {
+    var tab: AppTab = .scoring
+    var historyPath: [Round] = []
+    var showProfile = false
+    /// Set by the Start Round widget; ScoringView starts it.
+    var quickStart: RoundPreset?
+
+    func open(_ round: Round) {
+        historyPath = [round]
+        tab = .history
+    }
+}
+
 struct RootView: View {
-    @State private var tab: AppTab = .scoring
+    @State private var router = AppRouter()
 
     var body: some View {
-        TabView(selection: $tab) {
+        TabView(selection: Binding(get: { router.tab }, set: { router.tab = $0 })) {
             Tab("Scoring", systemImage: "target", value: .scoring) { ScoringView() }
             Tab("History", systemImage: "calendar", value: .history) { HistoryView() }
             Tab("Notes", systemImage: "list.bullet.clipboard", value: .notes) { NotesView() }
         }
         .tint(tint)
+        // Presented here, not from the header button, so the sheet doesn't inherit list-row styling.
+        .sheet(isPresented: Binding(get: { router.showProfile }, set: { router.showProfile = $0 })) { ProfileView() }
+        .environment(router)
+        .onOpenURL { url in
+            guard let preset = RoundPreset(url: url) else { return }
+            router.showProfile = false
+            router.tab = .scoring
+            router.quickStart = preset
+        }
     }
 
     private var tint: Color {
-        switch tab {
+        switch router.tab {
         case .scoring: Theme.yellow
         case .history: Theme.red
         case .notes: Theme.blue

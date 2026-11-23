@@ -4,17 +4,22 @@ import Charts
 
 struct HistoryView: View {
     @Environment(\.modelContext) private var ctx
+    @Environment(AppRouter.self) private var router
     @Query(filter: #Predicate<Round> { $0.finished }, sort: \Round.startDate, order: .reverse)
     private var rounds: [Round]
     @State private var range: Range = .all
     @State private var distance = 18
+    @State private var distanceFilter: Int?
+    @State private var completeOnly = false
 
     enum Range: String, CaseIterable { case week = "Week", month = "Month", year = "Year", all = "All" }
 
     var body: some View {
-        NavigationStack {
+        @Bindable var router = router
+        NavigationStack(path: $router.historyPath) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    TabHeader(title: "History")
                     Picker("Range", selection: $range) {
                         ForEach(Range.allCases, id: \.self) { Text($0.rawValue) }
                     }
@@ -26,9 +31,18 @@ struct HistoryView: View {
                             .padding(.top, 60)
                     } else {
                         ScoreProgressCard(rounds: filtered, distances: distances, distance: $distance)
-                        Text("Sessions").font(.title2.bold()).padding(.top, 4)
+                        HStack {
+                            Text("Sessions").font(.title2.bold())
+                            Spacer()
+                            filterMenu
+                        }
+                        .padding(.top, 4)
                         LazyVStack(spacing: 12) {
-                            ForEach(filtered) { round in
+                            if sessions.isEmpty {
+                                Text("No sessions match this filter.")
+                                    .foregroundStyle(Theme.secondaryText).padding(.vertical, 24)
+                            }
+                            ForEach(sessions) { round in
                                 NavigationLink(value: round) { SessionRow(round: round) }
                                     .buttonStyle(.plain)
                                     .contextMenu {
@@ -41,7 +55,7 @@ struct HistoryView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
             }
-            .navigationTitle("History")
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Round.self) { RoundSummaryView(round: $0, accent: Theme.red) }
         }
     }
@@ -53,6 +67,32 @@ struct HistoryView: View {
     }
 
     private var distances: [Int] { Array(Set(rounds.map(\.distance))).sorted() }
+
+    private var sessions: [Round] {
+        filtered.filter { (distanceFilter == nil || $0.distance == distanceFilter) && (!completeOnly || $0.isComplete) }
+    }
+
+    private var filterActive: Bool { distanceFilter != nil || completeOnly }
+
+    private var filterMenu: some View {
+        Menu {
+            Picker("Distance", selection: $distanceFilter) {
+                Text("All Distances").tag(Int?.none)
+                ForEach(distances, id: \.self) { Text("\($0) m").tag(Int?.some($0)) }
+            }
+            Toggle("Complete Rounds Only", isOn: $completeOnly)
+            if filterActive {
+                Button("Clear Filters", systemImage: "xmark.circle") { distanceFilter = nil; completeOnly = false }
+            }
+        } label: {
+            Image(systemName: "line.3.horizontal.decrease")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(filterActive ? .white : .white)
+                .frame(width: 38, height: 38)
+        }
+        .glassEffect(filterActive ? .regular.tint(Theme.red).interactive() : .regular.interactive(), in: Circle())
+        .accessibilityLabel("Filter Sessions")
+    }
 }
 
 /// RISE-style progression: each round is a dot, a smoothed trend line shows improvement.
@@ -156,14 +196,14 @@ struct SessionRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            TargetFace(shots: round.shots, dotSize: 3.5).frame(width: 60, height: 60)
+            MiniTarget(shots: round.shots, color: Theme.red).frame(width: 60, height: 60)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text("\(round.total)").font(.system(size: 28, weight: .bold, design: .rounded)).foregroundStyle(Theme.red)
                     Text("/\(round.maxScore)").font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(Theme.secondaryText)
                 }
                 Text(round.formatLine).font(.subheadline.weight(.semibold))
-                Text("\(round.startDate.formatted(.relative(presentation: .named))) · Avg end \(String(format: "%.1f", round.avgEnd))")
+                Text("\(round.startDate.shortLabel) · Avg end \(String(format: "%.1f", round.avgEnd))")
                     .font(.footnote).foregroundStyle(Theme.secondaryText)
             }
             Spacer()

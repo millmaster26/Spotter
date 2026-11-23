@@ -36,6 +36,12 @@ final class SyncManager: NSObject, WCSessionDelegate {
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
+    #if os(iOS)
+    var watchPaired: Bool {
+        WCSession.isSupported() && WCSession.default.activationState == .activated && WCSession.default.isPaired
+    }
+    #endif
+
     func activate(container: ModelContainer) {
         self.container = container
         guard WCSession.isSupported() else { return }
@@ -69,7 +75,43 @@ final class SyncManager: NSObject, WCSessionDelegate {
         #endif
     }
 
+    // MARK: Workout relay
+
+    #if os(iOS)
+    /// Watch app installed and ready to record a workout for this phone round.
+    var canRecordOnWatch: Bool {
+        WCSession.isSupported() && WCSession.default.activationState == .activated
+            && WCSession.default.isPaired && WCSession.default.isWatchAppInstalled
+    }
+
+    /// Tells the Watch to pause / resume / end (save or discard) the workout it is
+    /// recording for this phone round.
+    func sendWorkout(_ command: String, metadata: [String: Any] = [:]) {
+        guard WCSession.isSupported() else { return }
+        var payload: [String: Any] = ["workout": command]
+        if let data = try? JSONSerialization.data(withJSONObject: metadata) { payload["meta"] = data }
+        if WCSession.default.isReachable {
+            WCSession.default.sendMessage(payload, replyHandler: nil) { _ in
+                WCSession.default.transferUserInfo(payload)
+            }
+        } else if command == "save" || command == "discard" {
+            WCSession.default.transferUserInfo(payload)
+        }
+    }
+    #endif
+
+    #if os(watchOS)
+    func sendHeartRate(_ bpm: Double) {
+        guard WCSession.isSupported(), WCSession.default.isReachable else { return }
+        WCSession.default.sendMessage(["hr": bpm], replyHandler: nil, errorHandler: nil)
+    }
+    #endif
+
     // MARK: Receiving
+
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        Task { @MainActor in self.apply(message) }
+    }
 
     func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
         Task { @MainActor in self.pushContextToWatch() }
@@ -90,6 +132,23 @@ final class SyncManager: NSObject, WCSessionDelegate {
 
     @MainActor
     private func apply(_ payload: [String: Any]) {
+        #if os(iOS)
+        if let bpm = payload["hr"] as? Double { WorkoutManager.shared.heartRate = bpm; return }
+        #endif
+        #if os(watchOS)
+        if let command = payload["workout"] as? String {
+            let meta = (payload["meta"] as? Data).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+            let w = WorkoutManager.shared
+            switch command {
+            case "pause": w.pause()
+            case "resume": w.resume()
+            case "save": Task { await w.end(metadata: meta, save: true) }
+            case "discard": Task { await w.end(metadata: [:], save: false) }
+            default: break
+            }
+            return
+        }
+        #endif
         guard let ctx = container?.mainContext else { return }
         if let data = payload["round"] as? Data, let dto = try? decoder.decode(RoundDTO.self, from: data) {
             let id = dto.id
@@ -104,6 +163,16 @@ final class SyncManager: NSObject, WCSessionDelegate {
         }
         if let data = payload["notes"] as? Data, let dtos = try? decoder.decode([NoteDTO].self, from: data) {
             dtos.forEach { upsert($0, in: ctx) }
+            #if os(watchOS)
+            // The phone's list is the full set: drop notes it no longer has (deleted or erased
+            // there), but keep ones written on the Watch in the last few minutes that may
+            // still be on their way to the phone.
+            let keep = Set(dtos.map(\.id))
+            let recent = Date.now.addingTimeInterval(-600)
+            for n in (try? ctx.fetch(FetchDescriptor<Note>())) ?? [] where !keep.contains(n.id) && n.created < recent {
+                ctx.delete(n)
+            }
+            #endif
         }
         if let data = payload["favorites"] as? Data, let dtos = try? decoder.decode([FavoriteDTO].self, from: data) {
             let current = (try? ctx.fetch(FetchDescriptor<Favorite>())) ?? []

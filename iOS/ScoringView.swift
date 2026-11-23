@@ -3,6 +3,7 @@ import SwiftData
 
 struct ScoringView: View {
     @Environment(\.modelContext) private var ctx
+    @Environment(AppRouter.self) private var router
     @Query(sort: \Favorite.order) private var favorites: [Favorite]
     @State private var showNewRound = false
     @State private var editing: Favorite?
@@ -12,6 +13,10 @@ struct ScoringView: View {
     var body: some View {
         NavigationStack {
             List {
+                TabHeader(title: "Scoring")
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 4, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                 ForEach(favorites) { fav in
                     FavoriteCard(favorite: fav) { start(fav) }
                         .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
@@ -19,6 +24,7 @@ struct ScoringView: View {
                         .listRowBackground(Color.clear)
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) { delete(fav) } label: { Label("Delete", systemImage: "trash.fill") }
+                                .tint(Theme.red)
                             Button { editing = fav } label: { Label("Edit", systemImage: "pencil") }.tint(.gray)
                         }
                 }
@@ -35,15 +41,14 @@ struct ScoringView: View {
                 .listRowBackground(Color.clear)
             }
             .listStyle(.plain)
-            .navigationTitle("Scoring")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { ProfileMenu() }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showNewRound, onDismiss: launchPending) {
                 NewRoundSheet { round in pendingStart = round }
             }
             .sheet(item: $editing) { fav in NewRoundSheet(editing: fav) }
             .fullScreenCover(item: $activeRound) { round in RoundFlowView(round: round) }
+            .onChange(of: router.quickStart) { handleQuickStart() }
+            .onAppear(perform: handleQuickStart)   // cold launch from the widget
         }
     }
 
@@ -51,6 +56,22 @@ struct ScoringView: View {
         let round = Round(distance: fav.distance, faceCm: fav.faceCm, endsPlanned: fav.ends, arrowsPerEnd: fav.arrowsPerEnd)
         ctx.insert(round)
         activeRound = round
+    }
+
+    /// Widget tap: start that distance straight away (using your favourite's ends/arrows
+    /// when you have one), or open New Round for Custom.
+    private func handleQuickStart() {
+        guard let preset = router.quickStart else { return }
+        router.quickStart = nil
+        guard activeRound == nil else { return }
+        guard let d = preset.distance else { showNewRound = true; return }
+        if let fav = favorites.first(where: { $0.distance == d }) {
+            start(fav)
+        } else {
+            let round = Round(distance: d, faceCm: preset.face, endsPlanned: preset.ends, arrowsPerEnd: preset.arrows)
+            ctx.insert(round)
+            activeRound = round
+        }
     }
 
     private func launchPending() {
@@ -106,16 +127,3 @@ struct FavoriteCard: View {
     }
 }
 
-/// Profile menu. Includes test helpers so the History and Notes tabs have something to show.
-struct ProfileMenu: View {
-    @Environment(\.modelContext) private var ctx
-
-    var body: some View {
-        Menu {
-            Button("Load Sample Data", systemImage: "wand.and.stars") { SampleData.load(into: ctx) }
-            Button("Erase All Rounds & Notes", systemImage: "trash", role: .destructive) { SampleData.erase(ctx) }
-        } label: {
-            Image(systemName: "person.fill")
-        }
-    }
-}

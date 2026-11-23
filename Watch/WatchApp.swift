@@ -1,8 +1,22 @@
 import SwiftUI
 import SwiftData
+import HealthKit
+import WatchKit
+
+/// Woken by the iPhone (HKHealthStore.startWatchApp) to record the workout for a round
+/// being scored on the phone, so heart rate comes from the wrist.
+final class WatchAppDelegate: NSObject, WKApplicationDelegate {
+    func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
+        Task { @MainActor in
+            WorkoutManager.shared.companionMode = true
+            await WorkoutManager.shared.start(configuration: workoutConfiguration)
+        }
+    }
+}
 
 @main
 struct ArcheryWatchApp: App {
+    @WKApplicationDelegateAdaptor(WatchAppDelegate.self) private var appDelegate
     let container: ModelContainer
 
     init() {
@@ -11,8 +25,12 @@ struct ArcheryWatchApp: App {
     }
 
     var body: some Scene {
-        WindowGroup { WatchHomeView() }
-            .modelContainer(container)
+        WindowGroup {
+            // App accent is the Scoring yellow; without it watchOS falls back to its
+            // default green, which showed up as an outline on the glass lens.
+            WatchHomeView().tint(Theme.yellow)
+        }
+        .modelContainer(container)
     }
 }
 
@@ -22,8 +40,21 @@ struct WatchHomeView: View {
     @Query(sort: \Favorite.order) private var favorites: [Favorite]
     @State private var active: Round?
     @State private var showNew = false
+    private var workout = WorkoutManager.shared
 
     var body: some View {
+        // The round replaces the home screen instead of being a full-screen cover,
+        // so there's no system close button on top of the round's own controls.
+        if let active {
+            WatchRoundView(round: active, onClose: { self.active = nil }).id(active.id)
+        } else if workout.companionMode {
+            WatchCompanionWorkoutView()
+        } else {
+            home
+        }
+    }
+
+    private var home: some View {
         NavigationStack {
             List {
                 ForEach(favorites) { fav in
@@ -50,7 +81,6 @@ struct WatchHomeView: View {
             .sheet(isPresented: $showNew) {
                 WatchNewRoundView { d, f, e, a in showNew = false; start(distance: d, face: f, ends: e, arrows: a) }
             }
-            .fullScreenCover(item: $active) { WatchRoundView(round: $0) }
         }
     }
 
@@ -79,5 +109,42 @@ struct WatchNewRoundView: View {
             }
         }
         .navigationTitle("New Round")
+    }
+}
+
+/// Shown while the iPhone is scoring and the Watch records the workout.
+struct WatchCompanionWorkoutView: View {
+    private var workout = WorkoutManager.shared
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Label("Scoring on iPhone", systemImage: "iphone").font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.yellow)
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                Text((workout.startDate.map { Date.now.timeIntervalSince($0) } ?? 0).clock)
+                    .font(.system(size: 36, weight: .semibold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(Theme.yellow)
+            }
+            HStack(spacing: 14) {
+                HeartRateLabel(bpm: workout.heartRate)
+                Text("\(Int(workout.activeCalories)) kcal").font(.system(.headline, design: .rounded))
+            }
+            Button("End Workout") {
+                Task { await workout.end(metadata: [:], save: true) }
+            }
+            .tint(Theme.red)
+            .padding(.top, 4)
+        }
+    }
+}
+
+struct HeartRateLabel: View {
+    var bpm: Double?
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "heart.fill").foregroundStyle(Theme.red)
+                .symbolEffect(.pulse, isActive: bpm != nil)
+            Text(bpm.map { "\(Int($0))" } ?? "--").font(.system(.headline, design: .rounded).monospacedDigit())
+        }
     }
 }

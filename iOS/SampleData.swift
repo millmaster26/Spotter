@@ -8,16 +8,22 @@ enum SampleData {
         let cal = Calendar.current
         let now = Date.now
         // 14 rounds at 18 m over ~8 weeks, steadily tightening groups.
+        var eighteens: [Round] = []
+        var seventy: Round?
         for i in 0..<14 {
             let t = Double(i) / 13
             let spread = 0.22 - 0.075 * t + Double.random(in: -0.015...0.015)
             let date = cal.date(byAdding: .day, value: -56 + i * 4, to: now)!
-            ctx.insert(makeRound(distance: 18, face: 40, ends: 10, arrows: 3, spread: spread, date: date))
+            let r = makeRound(distance: 18, face: 40, ends: 10, arrows: 3, spread: spread, date: date)
+            ctx.insert(r)
+            eighteens.append(r)
         }
         for (i, d) in [-20, -11, -3].enumerated() {
             let date = cal.date(byAdding: .day, value: d, to: now)!
-            ctx.insert(makeRound(distance: i == 1 ? 70 : 50, face: 122, ends: 12, arrows: 6, spread: 0.3, date: date,
-                                 stopAfter: i == 1 ? 9 : nil))
+            let r = makeRound(distance: i == 1 ? 70 : 50, face: 122, ends: 12, arrows: 6, spread: 0.3, date: date,
+                              stopAfter: i == 1 ? 9 : nil)
+            ctx.insert(r)
+            if i == 1 { seventy = r }
         }
         let notes: [(String, String, Bool, String?, Int)] = [
             ("Sight marks", "18 m 4.2 · 70 m 8.1\n50 m 6.4", true, nil, -2),
@@ -28,7 +34,12 @@ enum SampleData {
         ]
         for n in notes {
             let date = cal.date(byAdding: .day, value: n.4, to: now)!
-            ctx.insert(Note(title: n.0, body: n.1, created: date, pinned: n.2, linkLabel: n.3))
+            // Linked notes point at a real round and end so the link card can open it.
+            let linked: (Round, Int)? = n.3.flatMap { label in
+                label.hasPrefix("70") ? seventy.map { ($0, 3) } : eighteens.dropLast(2).last.map { ($0, 6) }
+            }
+            ctx.insert(Note(title: n.0, body: n.1, created: date, pinned: n.2,
+                            roundID: linked?.0.id, endIndex: linked?.1, linkLabel: n.3))
         }
         try? ctx.save()
         SyncManager.shared.pushContextToWatch()

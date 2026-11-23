@@ -10,7 +10,7 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1"
     CURRENT_PROJECT_VERSION: "1"
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: 6CXBAZ47YN   # your personal (free) team
     CODE_SIGN_STYLE: Automatic
 targets:
   ArcheryScoring:
@@ -19,6 +19,17 @@ targets:
     sources:
       - path: iOS
       - path: Shared
+    entitlements:
+      path: iOS/ArcheryScoring.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    info:
+      path: iOS/Info.plist
+      properties:
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.archeryscoring.app
+            CFBundleURLSchemes: [archery]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.archeryscoring.app
@@ -28,15 +39,27 @@ targets:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Archery reads your heart rate and energy during a round so they appear with your score.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Archery saves each round to Apple Health as an Archery workout.
         TARGETED_DEVICE_FAMILY: "1"
     dependencies:
       - target: ArcheryScoringWatch
+      - target: ArcheryWidgets
   ArcheryScoringWatch:
     type: application
     platform: watchOS
     sources:
       - path: Watch
       - path: Shared
+    entitlements:
+      path: Watch/ArcheryScoringWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    info:
+      path: Watch/Info.plist
+      properties:
+        WKBackgroundModes: [workout-processing]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.archeryscoring.app.watchkitapp
@@ -44,4 +67,25 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Archery
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: dev.archeryscoring.app
         INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: NO
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Archery reads your heart rate and energy during a round so they appear with your score.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Archery saves each round to Apple Health as an Archery workout.
+        SKIP_INSTALL: YES
+  ArcheryWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+      - path: Shared/RoundPreset.swift
+      - path: Shared/Theme.swift
+    info:
+      path: Widgets/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.archeryscoring.app.widgets
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Archery
+        TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
