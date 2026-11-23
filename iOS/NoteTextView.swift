@@ -222,7 +222,19 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
         if let index { textView.selectedRange = NSRange(location: min(index, textView.attributedText.length), length: 0) }
     }
 
-    func endEditing() { textView.resignFirstResponder() }
+    func endEditing() {
+        setFormatPanel(false)
+        textView.resignFirstResponder()
+    }
+
+    /// Like Notes: the format panel takes the keyboard's place while the text view keeps
+    /// focus, so the cursor and selection stay exactly where they were.
+    func setFormatPanel(_ on: Bool) {
+        let wantsPanel = on && textView.isFirstResponder
+        guard (textView.inputView != nil) != wantsPanel else { return }
+        textView.inputView = wantsPanel ? UIView(frame: .zero) : nil
+        textView.reloadInputViews()
+    }
 
     func relayoutImages() {
         guard containerWidth > 0 else { return }

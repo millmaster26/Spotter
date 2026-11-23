@@ -256,7 +256,7 @@ struct NoteEditorView: View {
         .tint(Theme.blue)
         .safeAreaInset(edge: .bottom) { bottomBar }
         .onChange(of: titleFocused) { if titleFocused { withAnimation(.snappy) { showFormat = false } } }
-        .onChange(of: controller.isEditing) { if controller.isEditing { withAnimation(.snappy) { showFormat = false } } }
+        .onChange(of: controller.isEditing) { if !controller.isEditing { withAnimation(.snappy) { showFormat = false } } }
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoItems, maxSelectionCount: 10, matching: .images)
         .onChange(of: photoItems) {
             let picked = photoItems
@@ -322,7 +322,7 @@ struct NoteEditorView: View {
             FormatPanel(current: controller.currentFormat, apply: { controller.apply($0) },
                         list: { controller.toggleList($0) }) {
                 withAnimation(.snappy) { showFormat = false }
-                controller.beginEditing()
+                controller.setFormatPanel(false)   // keyboard comes back, cursor unchanged
             }
             .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 30))
             .padding(.horizontal, 10)
@@ -333,7 +333,11 @@ struct NoteEditorView: View {
                 GlassEffectContainer {
                     HStack(spacing: 26) {
                         if editing {
-                            Button { controller.endEditing(); titleFocused = false; withAnimation(.snappy) { showFormat = true } } label: {
+                            Button {
+                                if titleFocused { titleFocused = false; controller.beginEditing(at: 0) }
+                                controller.setFormatPanel(true)
+                                withAnimation(.snappy) { showFormat = true }
+                            } label: {
                                 Image(systemName: "textformat")
                             }
                             .accessibilityLabel("Format")
