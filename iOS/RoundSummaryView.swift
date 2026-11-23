@@ -11,7 +11,7 @@ struct RoundSummaryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 hero
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Layout.cardSpacing) {
                     conditions
                     sectionHeader("Round Details")
                     details
@@ -19,13 +19,13 @@ struct RoundSummaryView: View {
                     GroupPlot(shots: round.shots).frame(height: 280)
                         .clipShape(RoundedRectangle(cornerRadius: 18))
                         .padding(8)
-                        .background(RoundedRectangle(cornerRadius: 24).fill(Theme.card))
+                        .background(RoundedRectangle(cornerRadius: Layout.cardRadius).fill(Theme.card))
                     sectionHeader("Scorecard")
                     ScorecardView(round: round)
                         .padding(14)
-                        .background(RoundedRectangle(cornerRadius: 24).fill(Theme.card))
+                        .background(RoundedRectangle(cornerRadius: Layout.cardRadius).fill(Theme.card))
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, Layout.margin)
                 .padding(.bottom, onDone == nil ? 40 : 120)
             }
         }
@@ -87,7 +87,7 @@ struct RoundSummaryView: View {
                     }
                 }
             }
-            .padding(.horizontal, 16).padding(.bottom, 8)
+            .padding(.horizontal, Layout.margin).padding(.bottom, 8)
         }
     }
 
@@ -112,7 +112,7 @@ struct RoundSummaryView: View {
             Text(title).font(.title2.bold())
             Image(systemName: "chevron.right").font(.headline).foregroundStyle(Theme.secondaryText)
         }
-        .padding(.top, 12)
+        .padding(.top, Layout.sectionGap - Layout.cardSpacing)
     }
 
     private var details: some View {
@@ -128,7 +128,7 @@ struct RoundSummaryView: View {
             }
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 24).fill(Theme.card))
+        .background(RoundedRectangle(cornerRadius: Layout.cardRadius).fill(Theme.card))
     }
 
     private func stat(_ label: String, _ value: String, _ color: Color) -> some View {

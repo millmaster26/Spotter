@@ -18,12 +18,13 @@ struct HistoryView: View {
         @Bindable var router = router
         NavigationStack(path: $router.historyPath) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 0) {
                     TabHeader(title: "History")
                     Picker("Range", selection: $range) {
                         ForEach(Range.allCases, id: \.self) { Text($0.rawValue) }
                     }
                     .pickerStyle(.segmented)
+                    .padding(.bottom, Layout.cardSpacing + 6)
 
                     if rounds.isEmpty {
                         ContentUnavailableView("No Rounds Yet", systemImage: "target",
@@ -31,13 +32,14 @@ struct HistoryView: View {
                             .padding(.top, 60)
                     } else {
                         ScoreProgressCard(rounds: filtered, distances: distances, distance: $distance)
+                            .padding(.bottom, Layout.sectionGap)
                         HStack {
                             Text("Sessions").font(.title2.bold())
                             Spacer()
                             filterMenu
                         }
-                        .padding(.top, 4)
-                        LazyVStack(spacing: 12) {
+                        .padding(.bottom, Layout.cardSpacing)
+                        LazyVStack(spacing: Layout.cardSpacing) {
                             if sessions.isEmpty {
                                 Text("No sessions match this filter.")
                                     .foregroundStyle(Theme.secondaryText).padding(.vertical, 24)
@@ -52,7 +54,7 @@ struct HistoryView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, Layout.margin)
                 .padding(.bottom, 24)
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -134,9 +136,9 @@ struct ScoreProgressCard: View {
                 chart.frame(height: 150)
             }
         }
-        .padding(16)
-        .background(RoundedRectangle(cornerRadius: 24).fill(Theme.card)
-            .overlay(RoundedRectangle(cornerRadius: 24).fill(Theme.red.opacity(0.14))))
+        .padding(Layout.cardPadding)
+        .background(RoundedRectangle(cornerRadius: Layout.cardRadius).fill(Theme.card)
+            .overlay(RoundedRectangle(cornerRadius: Layout.cardRadius).fill(Theme.red.opacity(0.14))))
         .onAppear { if !distances.contains(distance), let first = distances.first { distance = first } }
     }
 
@@ -217,7 +219,7 @@ struct SessionRow: View {
             }
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 24).fill(Theme.card)
-            .overlay(RoundedRectangle(cornerRadius: 24).fill(Theme.red.opacity(0.14))))
+        .background(RoundedRectangle(cornerRadius: Layout.cardRadius).fill(Theme.card)
+            .overlay(RoundedRectangle(cornerRadius: Layout.cardRadius).fill(Theme.red.opacity(0.14))))
     }
 }

@@ -14,12 +14,12 @@ struct ScoringView: View {
         NavigationStack {
             List {
                 TabHeader(title: "Scoring")
-                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 4, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: 0, leading: Layout.margin, bottom: 0, trailing: Layout.margin))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                 ForEach(favorites) { fav in
                     FavoriteCard(favorite: fav) { start(fav) }
-                        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                        .listRowInsets(EdgeInsets(top: 0, leading: Layout.margin, bottom: Layout.cardSpacing, trailing: Layout.margin))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                         .swipeActions(edge: .trailing) {
@@ -36,7 +36,7 @@ struct ScoringView: View {
                         .background(Capsule().fill(Theme.yellow))
                 }
                 .buttonStyle(.plain)
-                .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
+                .listRowInsets(EdgeInsets(top: 0, leading: Layout.margin, bottom: Layout.cardSpacing, trailing: Layout.margin))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
@@ -113,8 +113,8 @@ struct FavoriteCard: View {
         }
         .padding(16)
         .background(
-            RoundedRectangle(cornerRadius: 24).fill(Theme.card)
-                .overlay(RoundedRectangle(cornerRadius: 24).fill(Theme.yellow.opacity(0.13)))
+            RoundedRectangle(cornerRadius: Layout.cardRadius).fill(Theme.card)
+                .overlay(RoundedRectangle(cornerRadius: Layout.cardRadius).fill(Theme.yellow.opacity(0.13)))
         )
     }
 

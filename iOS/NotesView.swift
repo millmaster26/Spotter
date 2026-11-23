@@ -28,7 +28,7 @@ struct NotesView: View {
                             ProfileButton()
                         }
                     }
-                    searchField.padding(.top, 10)
+                    searchField
                 }
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                 .listRowBackground(Color.clear)
@@ -42,8 +42,8 @@ struct NotesView: View {
                 section("Earlier", unpinned.filter { $0.modified <= .now.addingTimeInterval(-7 * 86_400) })
             }
             .listStyle(.insetGrouped)
-            .listSectionSpacing(14)
-            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .listSectionSpacing(Layout.cardSpacing + 4)
+            .contentMargins(.horizontal, Layout.margin, for: .scrollContent)
             .contentMargins(.top, 0, for: .scrollContent)
             .scrollDismissesKeyboard(.immediately)
             .overlay {
