@@ -1,9 +1,11 @@
 import Foundation
 import SwiftData
 
-/// Turns parsed CSV rows into rounds. Imported files usually have scores but not where
-/// each arrow hit, so arrows are placed on the right ring for their score (scorecards and
-/// totals are exact) and the round is marked `imported` so no plot is drawn for it.
+/// Turns parsed CSV rows into rounds. Most files have scores but not where each arrow hit,
+/// so arrows are placed on the right ring for their score (scorecards and totals are exact)
+/// and the round is marked `imported` so no plot is drawn for it. When the file has arrow
+/// coordinates (RISE does) those are used, nudged onto the ring the app scored, and the
+/// plot is shown.
 enum CSVImport {
     struct Summary {
         var imported = 0
@@ -39,6 +41,10 @@ enum CSVImport {
             }
             if isDuplicate { summary.duplicates += 1; continue }
             ctx.insert(round)
+            if let text = p.notes {
+                ctx.insert(Note(body: text, created: round.startDate, roundID: round.id,
+                                linkLabel: "\(round.distance) m Round"))
+            }
             summary.imported += 1
         }
         try? ctx.save()
@@ -66,18 +72,40 @@ enum CSVImport {
             ends = max(p.ends ?? 0, Int((Double(values.count) / Double(ape)).rounded(.up)))
         }
 
+        let hasEnds = p.arrowEnds.count == values.count
+        let hasPositions = p.positions.count == values.count
+        if hasEnds { ends = max(ends, (p.arrowEnds.max() ?? 0) + 1) }
         let shots = values.enumerated().map { i, v -> Shot in
             let isX = i < xs.count && xs[i]
-            // Middle of the ring that scores `v` (ScoringRules: score = 10 - Int(r * 10)).
-            let r = v == 0 ? 1.08 : (isX ? 0.025 : (Double(10 - v) + 0.5) / 10)
-            let angle = Double(i) * 2.39996   // golden angle keeps them spread out
-            return Shot(end: i / ape, x: r * cos(angle), y: r * sin(angle))
+            let (x, y) = place(hasPositions ? p.positions[i] : nil, value: v, isX: isX, index: i)
+            return Shot(end: hasEnds ? p.arrowEnds[i] : i / ape, x: x, y: y)
         }
         let face = p.faceCm ?? (p.distance <= 25 ? 40 : 122)
         let round = Round(startDate: p.date, distance: p.distance, faceCm: face, endsPlanned: ends,
                           arrowsPerEnd: ape, shots: shots, finished: true,
-                          endDate: p.date.addingTimeInterval(Double(shots.count) * 40))
-        round.imported = true
+                          endDate: p.date.addingTimeInterval(p.duration ?? Double(shots.count) * 40))
+        round.imported = !hasPositions
         return round
+    }
+
+    /// Where to draw an arrow so it scores `value`: at the file's position if there is one
+    /// (moved in or out just enough to sit on the right ring, since other apps round line
+    /// cutters differently), otherwise mid-ring, spread around the face.
+    static func place(_ point: CSVRoundParser.Point?, value v: Int, isX: Bool, index i: Int) -> (Double, Double) {
+        // Ring for score v (ScoringRules: score = 10 - Int(r * 10), X inside xRadius).
+        let band: ClosedRange<Double> =
+            v == 0 ? 1.02...1.15
+            : isX ? 0...(ScoringRules.xRadius - 0.004)
+            : v == 10 ? (ScoringRules.xRadius + 0.004)...0.096
+            : (Double(10 - v) / 10 + 0.004)...(Double(11 - v) / 10 - 0.004)
+        let angle: Double, r: Double
+        if let point, point.x != 0 || point.y != 0 {
+            angle = atan2(point.y, point.x)
+            r = min(max((point.x * point.x + point.y * point.y).squareRoot(), band.lowerBound), band.upperBound)
+        } else {
+            angle = Double(i) * 2.39996   // golden angle keeps them spread out
+            r = isX ? 0.025 : (band.lowerBound + band.upperBound) / 2
+        }
+        return (r * cos(angle), r * sin(angle))
     }
 }
