@@ -180,6 +180,9 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
     let textView = UITextView()
     @Published var isEditing = false
     @Published var version = 0
+    /// True once the user has actually changed the note in this session. Nothing is
+    /// saved before that, so opening a note can never overwrite it.
+    private(set) var userEdited = false
     var containerWidth: CGFloat = 0
     var onChange: (() -> Void)?
     var onImageTap: ((ImageAttachment) -> Void)?
@@ -249,6 +252,7 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
 
     func textViewDidChange(_ textView: UITextView) {
         version += 1
+        userEdited = true
         onChange?()
     }
 
@@ -322,6 +326,7 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
         textView.selectedRange = selection
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         version += 1
+        userEdited = true
         onChange?()
     }
 
@@ -388,6 +393,7 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
         textView.selectedRange = NSRange(location: min(caret, m.length), length: 0)
         textView.typingAttributes = typing
         version += 1
+        userEdited = true
         onChange?()
     }
 
@@ -433,6 +439,7 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
         transform(&f)
         textView.typingAttributes = NoteFonts.attributes(f)
         version += 1
+        userEdited = true
         onChange?()
     }
 
@@ -458,6 +465,7 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
         t[.link] = nil
         textView.typingAttributes = t
         version += 1
+        userEdited = true
         onChange?()
     }
 
@@ -478,7 +486,8 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
             m.addAttribute(.link, value: url, range: match.range)
             changed = true
         }
-        if changed {
+        // Only linkify text the user just typed, so opening a note never rewrites it.
+        if changed && userEdited {
             textView.attributedText = m
             version += 1
             onChange?()
@@ -506,6 +515,7 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
         textView.selectedRange = NSRange(location: loc + insert.length, length: 0)
         textView.typingAttributes = body
         version += 1
+        userEdited = true
         onChange?()
     }
 
@@ -515,6 +525,7 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
         let m = NSMutableAttributedString(attributedString: textView.attributedText)
         textView.attributedText = m   // re-lay out with the new size
         version += 1
+        userEdited = true
         onChange?()
     }
 
@@ -531,6 +542,7 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
         m.deleteCharacters(in: r)
         textView.attributedText = m
         version += 1
+        userEdited = true
         onChange?()
     }
 }

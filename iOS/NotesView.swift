@@ -246,7 +246,7 @@ struct NoteEditorView: View {
                 Color.clear.frame(height: 240).contentShape(Rectangle())
                     .onTapGesture { controller.beginEditing(at: controller.attributedText.length) }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 25)   // Apple Notes' text margin
             .padding(.top, 6)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -351,12 +351,7 @@ struct NoteEditorView: View {
                 }
                 Spacer()
                 if editing {
-                    Button { controller.endEditing(); titleFocused = false } label: {
-                        Image(systemName: "keyboard.chevron.compact.down").font(.system(size: 18, weight: .medium))
-                            .frame(width: 50, height: 50)
-                    }
-                    .glassEffect(.regular.interactive(), in: Circle())
-                    .accessibilityLabel("Hide Keyboard")
+                    EmptyView()   // swipe down on the note hides the keyboard
                 } else if let onCompose {
                     Button(action: onCompose) {
                         Image(systemName: "square.and.pencil").font(.system(size: 20, weight: .medium))
@@ -433,7 +428,12 @@ struct NoteEditorView: View {
         loaded = true
         let images = Dictionary(note.attachments.compactMap { a in UIImage(data: a.imageData).map { (a.id, $0) } },
                                 uniquingKeysWith: { a, _ in a })
-        let text = NoteDoc.decode(note.richBody, images: images) ?? RichNote.legacyText(note.richBody, plain: note.body)
+        var text = NoteDoc.decode(note.richBody, images: images) ?? RichNote.legacyText(note.richBody, plain: note.body)
+        // Never show (and later save) an empty body for a note that has text.
+        if NoteDoc.plain(text).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           !note.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            text = RichNote.legacyText(nil, plain: note.body)
+        }
         // Photos from before inline images go at the end of the note.
         var placed = Set<UUID>()
         text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: text.length)) { v, _, _ in
@@ -452,6 +452,8 @@ struct NoteEditorView: View {
     }
 
     private func store() {
+        // Only after the note loaded and the user changed something.
+        guard loaded, controller.userEdited else { return }
         let text = controller.attributedText
         note.body = NoteDoc.plain(text)
         note.richBody = NoteDoc.encode(text)
@@ -500,12 +502,13 @@ struct NoteEditorView: View {
     }
 
     private func commit() {
+        guard loaded else { return }
         store()
         if note.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
             note.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
             note.attachments.isEmpty {
             ctx.delete(note)
-        } else {
+        } else if controller.userEdited {
             note.modified = .now
         }
         try? ctx.save()
