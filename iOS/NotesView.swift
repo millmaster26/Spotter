@@ -319,8 +319,7 @@ struct NoteEditorView: View {
     @ViewBuilder
     private var bottomBar: some View {
         if showFormat {
-            FormatPanel(current: controller.currentFormat, apply: { controller.apply($0) },
-                        list: { controller.toggleList($0) }) {
+            FormatPanel(current: controller.currentFormat, apply: { controller.apply($0) }) {
                 withAnimation(.snappy) { showFormat = false }
                 controller.setFormatPanel(false)   // keyboard comes back, cursor unchanged
             }
@@ -555,11 +554,10 @@ struct ImageViewer: View {
 }
 
 /// Notes' "Aa" panel: paragraph styles as a row of text in each style, then
-/// B / I / U / S, then list types.
+/// B / I / U / S. Lists start by typing "- ", "* " or "1. " (or the checklist button).
 struct FormatPanel: View {
     var current: RichNote.Format
     var apply: (RichNote.Change) -> Void
-    var list: (RichNote.ListKind) -> Void
     var onClose: () -> Void
     @State private var format: RichNote.Format = .init()
 
@@ -593,12 +591,6 @@ struct FormatPanel: View {
                     segment("italic", on: format.italic) { format.italic.toggle(); apply(.italic) }
                     segment("underline", on: format.underline) { format.underline.toggle(); apply(.underline) }
                     segment("strikethrough", on: format.strikethrough) { format.strikethrough.toggle(); apply(.strikethrough) }
-                }
-                group {
-                    segment("checklist", on: false) { list(.checklist) }
-                    segment("list.bullet", on: false) { list(.bullet) }
-                    segment("list.dash", on: false) { list(.dash) }
-                    segment("list.number", on: false) { list(.numbered) }
                 }
             }
         }

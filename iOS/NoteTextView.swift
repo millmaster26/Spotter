@@ -286,6 +286,18 @@ final class NoteTextController: NSObject, ObservableObject, UITextViewDelegate, 
             }
             return false
         }
+        // Typing "- " or "* " at the start of a line starts a list, like Notes.
+        // ("1. " is already read as a numbered item.)
+        if text == " ", range.length == 0, prefix == nil {
+            let typed = ns.substring(with: NSRange(location: para.location, length: range.location - para.location))
+            let kind: RichNote.ListKind? = typed == "-" ? .dash : typed == "*" ? .bullet : nil
+            if let kind {
+                let marker = makeMarker(kind, number: 1)
+                replace(NSRange(location: para.location, length: typed.count), with: marker,
+                        caret: para.location + marker.length)
+                return false
+            }
+        }
         // Backspace right after a list marker removes the marker.
         if text.isEmpty, range.length == 1, let prefix, range.location == para.location + prefix.length - 1 {
             replace(NSRange(location: para.location, length: prefix.length), with: NSAttributedString(), caret: para.location)
