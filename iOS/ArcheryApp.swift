@@ -11,6 +11,12 @@ struct ArcheryApp: App {
         // Tidy up Health workouts whose rounds were deleted.
         let ctx = container.mainContext
         Task { @MainActor in await WorkoutManager.shared.removeOrphanedWorkouts(in: ctx) }
+        #if DEBUG
+        // Simulator only: saves one sample Archery workout so Fitness has something to show.
+        if ProcessInfo.processInfo.arguments.contains("-seedHealthWorkout") {
+            Task { @MainActor in await DebugHealthSeed.run(in: ctx) }
+        }
+        #endif
     }
 
     var body: some Scene {
