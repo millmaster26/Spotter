@@ -8,6 +8,9 @@ struct ArcheryApp: App {
     init() {
         container = AppStore.makeContainer()
         SyncManager.shared.activate(container: container)
+        // Tidy up Health workouts whose rounds were deleted.
+        let ctx = container.mainContext
+        Task { @MainActor in await WorkoutManager.shared.removeOrphanedWorkouts(in: ctx) }
     }
 
     var body: some Scene {

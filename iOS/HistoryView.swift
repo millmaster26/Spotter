@@ -82,6 +82,8 @@ struct HistoryView: View {
     private var distances: [Int] { Array(Set(rounds.map(\.distance))).sorted() }
 
     private func delete(_ round: Round) {
+        let info = [(id: round.id, start: round.startDate, end: round.endDate)]
+        Task { await WorkoutManager.shared.deleteWorkouts(for: info) }   // and its Apple Health workout
         withAnimation { ctx.delete(round) }
         try? ctx.save()
     }

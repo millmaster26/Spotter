@@ -119,13 +119,18 @@ final class WorkoutManager: NSObject {
     /// Score details stored on the workout; the indoor flag drives Fitness's label.
     static func metadata(for round: Round) -> [String: Any] {
         [HKMetadataKeyIndoorWorkout: round.distance <= 25,
-         HKMetadataKeyWorkoutBrandName: "Archery Scoring",
+         HKMetadataKeyWorkoutBrandName: brand,
          "ArcheryDistanceMeters": round.distance,
          "ArcheryScore": round.total,
          "ArcheryMaxScore": round.maxScore,
          "ArcheryArrows": round.shots.count,
-         "ArcheryEnds": round.completedEnds]
+         "ArcheryEnds": round.completedEnds,
+         roundIDKey: round.id.uuidString]
     }
+
+    /// Links a Health workout back to the round it was recorded for.
+    static let roundIDKey = "ArcheryRoundID"
+    static let brand = "Archery Scoring"
 
     fileprivate func update(heartRate hr: Double?, calories: Double?) {
         if let hr { heartRate = hr }
@@ -158,3 +163,54 @@ extension WorkoutManager: HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate
         Task { @MainActor in self.update(heartRate: hr, calories: kcal) }
     }
 }
+
+#if os(iOS)
+import SwiftData
+
+/// Keeps Apple Health in step with History: deleting a round deletes its workout.
+extension WorkoutManager {
+    /// Archery workouts this app saved to Health, newest first.
+    private func ownWorkouts(predicate extra: NSPredicate? = nil) async -> [HKWorkout] {
+        var parts: [NSPredicate] = [HKQuery.predicateForObjects(from: HKSource.default()),
+                                    HKQuery.predicateForWorkouts(with: .archery)]
+        if let extra { parts.append(extra) }
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.workout(NSCompoundPredicate(andPredicateWithSubpredicates: parts))],
+            sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)])
+        return (try? await descriptor.result(for: store)) ?? []
+    }
+
+    /// Deletes the Health workout for these rounds (matched by round ID, or for workouts
+    /// saved before IDs were added, by start time).
+    func deleteWorkouts(for rounds: [(id: UUID, start: Date, end: Date?)]) async {
+        guard Self.available, !rounds.isEmpty else { return }
+        let workouts = await ownWorkouts()
+        let ids = Set(rounds.map { $0.id.uuidString })
+        let doomed = workouts.filter { w in
+            if let id = w.metadata?[Self.roundIDKey] as? String { return ids.contains(id) }
+            return rounds.contains { r in
+                w.startDate >= r.start.addingTimeInterval(-120) && w.startDate <= (r.end ?? r.start).addingTimeInterval(120)
+            }
+        }
+        guard !doomed.isEmpty else { return }
+        try? await store.delete(doomed)
+    }
+
+    /// Removes Archery workouts this app saved whose round no longer exists (deleted
+    /// before deletes reached Health). Only touches this iPhone app's own workouts.
+    func removeOrphanedWorkouts(in ctx: ModelContext) async {
+        guard Self.available else { return }
+        let rounds = (try? ctx.fetch(FetchDescriptor<Round>())) ?? []
+        let ids = Set(rounds.map { $0.id.uuidString })
+        let workouts = await ownWorkouts()
+        let orphans = workouts.filter { w in
+            guard w.metadata?[HKMetadataKeyWorkoutBrandName] as? String == Self.brand else { return false }
+            if let id = w.metadata?[Self.roundIDKey] as? String { return !ids.contains(id) }
+            return !rounds.contains { abs($0.startDate.timeIntervalSince(w.startDate)) < 120
+                || (w.startDate >= $0.startDate && w.startDate <= ($0.endDate ?? $0.startDate)) }
+        }
+        guard !orphans.isEmpty else { return }
+        try? await store.delete(orphans)
+    }
+}
+#endif
