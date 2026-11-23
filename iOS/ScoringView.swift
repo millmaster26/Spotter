@@ -108,13 +108,18 @@ struct FavoriteCard: View {
                 }
                 .buttonStyle(.plain)
             }
-            // Fitness-style stat cells: small label over a big number.
-            HStack(spacing: 8) {
+            // Fitness-style metrics (like the Activity card): small label over a big
+            // number, all in the tab's color, thin dividers, no tiles. Columns size to
+            // their labels so "Arrows per End" never truncates.
+            HStack(alignment: .top, spacing: 14) {
                 stat("Ends", "\(favorite.ends)")
-                stat("Arrows / End", "\(favorite.arrowsPerEnd)")
+                divider
+                stat("Arrows per End", "\(favorite.arrowsPerEnd)")
                 if let sightMark {
-                    stat("Sight", SightMark.format(sightMark), color: Theme.yellow)
+                    divider
+                    stat("Sight", SightMark.format(sightMark))
                 }
+                Spacer(minLength: 0)
             }
         }
         .padding(16)
@@ -124,19 +129,20 @@ struct FavoriteCard: View {
         )
     }
 
-    private func stat(_ label: String, _ value: String, color: Color = .white) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+    private func stat(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             Text(label)
                 .font(.footnote.weight(.medium))
-                .foregroundStyle(.white.opacity(0.6))
-                .lineLimit(1).minimumScaleFactor(0.75)
+                .foregroundStyle(.white.opacity(0.65))
+                .fixedSize()
             Text(value)
-                .font(.system(.title3, design: .rounded).weight(.bold))
-                .foregroundStyle(color)
+                .font(.system(.title2, design: .rounded).weight(.bold))
+                .foregroundStyle(Theme.yellow)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 12).padding(.vertical, 9)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.yellow.opacity(0.12)))
+    }
+
+    private var divider: some View {
+        Rectangle().fill(.white.opacity(0.15)).frame(width: 0.5, height: 38)
     }
 }
 
