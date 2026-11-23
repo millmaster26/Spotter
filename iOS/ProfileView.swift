@@ -102,8 +102,6 @@ struct ProfileView: View {
                     }
                 } header: {
                     Text("Scoring")
-                } footer: {
-                    Text("The magnifier floats above your finger so you can see exactly where the arrow lands.")
                 }
 
                 Section {
@@ -113,7 +111,7 @@ struct ProfileView: View {
                 } header: {
                     Text("Focus")
                 } footer: {
-                    Text("Blurs arrow values and totals during a round so you can focus on your shot process. Every arrow is still scored, and the full results appear when you finish. Touch and hold the end panel to peek.")
+                    Text("Scores stay hidden until the round ends.")
                 }
 
                 Section {
@@ -126,7 +124,7 @@ struct ProfileView: View {
                 } header: {
                     Text("Apple Health")
                 } footer: {
-                    Text("Each round is logged as an Archery workout with heart rate and active energy. With a paired Apple Watch, the Watch records it so heart rate comes from your wrist.")
+                    Text("Saves each round as an Archery workout.")
                 }
 
                 Section {
@@ -137,18 +135,11 @@ struct ProfileView: View {
                     }
                 } header: {
                     Text("Devices")
-                } footer: {
-                    Text("Favorites and notes sync to your Watch. Rounds you shoot on the Watch show up in History.")
                 }
 
                 Section {
                     Button { importing = true } label: {
                         Label("Import Rounds from CSV", systemImage: "square.and.arrow.down")
-                    }
-                    Button {
-                        SampleData.load(into: ctx)
-                    } label: {
-                        Label("Load Sample Data", systemImage: "wand.and.stars")
                     }
                     Button(role: .destructive) {
                         confirmErase = true
@@ -159,7 +150,7 @@ struct ProfileView: View {
                 } header: {
                     Text("Data")
                 } footer: {
-                    Text("Import a CSV exported from another app (like RISE) or a spreadsheet. It needs Date, Distance and Score columns; Face, Ends, Arrows per End, X count and per-arrow scores are used when present.")
+                    Text("CSV files need Date, Distance and Score columns.")
                 }
 
                 Section {
@@ -180,9 +171,9 @@ struct ProfileView: View {
                 }
             }
             .confirmationDialog("Erase all rounds and notes?", isPresented: $confirmErase, titleVisibility: .visible) {
-                Button("Erase All", role: .destructive) { SampleData.erase(ctx) }
+                Button("Erase All", role: .destructive) { DataTools.erase(ctx) }
             } message: {
-                Text("This can't be undone. Favorites and settings are kept.")
+                Text("This can't be undone. Favorites, sight marks and settings are kept.")
             }
         }
         .tint(Theme.yellow)
@@ -230,7 +221,7 @@ struct ProfileView: View {
         } header: {
             Text("Sight Marks")
         } footer: {
-            Text("Your mark shows on the Scoring card, when you start a round and while you shoot. Tap it during a round to adjust; the new mark is saved here.")
+            Text("Shown on your Scoring cards.")
         }
         .alert("Distance", isPresented: $addingOtherDistance) {
             TextField("Metres", text: $otherDistance).keyboardType(.numberPad)

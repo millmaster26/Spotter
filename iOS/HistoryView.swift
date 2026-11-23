@@ -29,7 +29,7 @@ struct HistoryView: View {
 
                     if rounds.isEmpty {
                         ContentUnavailableView("No Rounds Yet", systemImage: "target",
-                                               description: Text("Finished rounds show up here. Tap the profile button on Scoring to load sample data."))
+                                               description: Text("Finished rounds show up here."))
                             .padding(.top, 60)
                     } else {
                         ScoreProgressCard(rounds: filtered, distances: distances, distance: $distance)

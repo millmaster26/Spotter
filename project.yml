@@ -41,6 +41,7 @@ targets:
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
         INFOPLIST_KEY_NSHealthShareUsageDescription: Archery reads your heart rate and energy during a round so they appear with your score.
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: Archery saves each round to Apple Health as an Archery workout.
+        INFOPLIST_KEY_NSCameraUsageDescription: Take photos to add to your notes.
         TARGETED_DEVICE_FAMILY: "1"
     dependencies:
       - target: ArcheryScoringWatch

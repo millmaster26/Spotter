@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import SwiftData
 import PhotosUI
 
@@ -53,7 +54,7 @@ struct NotesView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: Note.self) { NoteEditorView(note: $0) }
+            .navigationDestination(for: Note.self) { NoteEditorView(note: $0, onCompose: compose) }
 
         }
     }
@@ -206,91 +207,56 @@ struct NoteEditorView: View {
     @Bindable var note: Note
     /// Off when opened mid-round, where jumping to History would leave the round.
     var canOpenLink = true
+    /// New note from the compose button (Notes tab only).
+    var onCompose: (() -> Void)? = nil
 
     @Environment(\.modelContext) private var ctx
     @Environment(\.dismiss) private var dismiss
     @Environment(AppRouter.self) private var router: AppRouter?
-    @Environment(\.fontResolutionContext) private var fontContext
     @Query private var rounds: [Round]
 
-    @State private var text = AttributedString()
-    @State private var selection = AttributedTextSelection()
+    @StateObject private var controller = NoteTextController()
     @State private var loaded = false
     @State private var showFormat = false
     @State private var showPhotoPicker = false
+    @State private var showCamera = false
     @State private var photoItems: [PhotosPickerItem] = []
-    @State private var lastTextEdit = Date.distantPast
-    @State private var adjusting = false
-    /// Where and when the last tap in the body landed (to spot taps on a checklist circle).
-    @State private var lastTap: (x: CGFloat, at: Date)?
-    @FocusState private var bodyFocused: Bool
+    @State private var linkPrompt = false
+    @State private var linkAddress = ""
+    @State private var linkTitle = ""
+    @State private var tappedImage: ImageAttachment?
+    @State private var viewingImage: UIImage?
+    @State private var confirmDelete = false
     @FocusState private var titleFocused: Bool
 
     private var linkedRound: Round? { rounds.first { $0.id == note.roundID } }
+    private var editing: Bool { controller.isEditing || titleFocused }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(note.created.formatted(date: .long, time: .shortened))
-                    .font(.footnote).foregroundStyle(Theme.secondaryText)
-                    .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 10) {
                 TextField("Title", text: $note.title, axis: .vertical)
-                    .focused($titleFocused)
                     .font(.title.bold())
+                    .focused($titleFocused)
+                    .submitLabel(.next)
+                    .onSubmit { controller.beginEditing(at: 0) }
                 if note.linkLabel != nil { linkCard }
-                TextEditor(text: $text, selection: $selection)
-                    .font(.body)
-                    .focused($bodyFocused)
-                    .scrollDisabled(true)
-                    .scrollContentBackground(.hidden)
-                    .frame(minHeight: note.attachments.isEmpty ? 320 : 120, alignment: .top)
-                    .simultaneousGesture(SpatialTapGesture().onEnded { lastTap = ($0.location.x, .now) })
-                    .padding(.horizontal, -5)
-                NoteImagesGrid(note: note)
-                    .padding(.bottom, 24)
+                NoteTextView(controller: controller)
+                // Tapping below the text starts typing at the end, like Notes.
+                Color.clear.frame(height: 240).contentShape(Rectangle())
+                    .onTapGesture { controller.beginEditing(at: controller.attributedText.length) }
             }
             .padding(.horizontal, 20)
-            .padding(.top, 8)
+            .padding(.top, 6)
         }
         .scrollDismissesKeyboard(.interactively)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                ShareLink(item: "\(note.displayTitle)\n\n\(note.body)") { Image(systemName: "square.and.arrow.up").offset(y: -1.5) }  // optically centred
-                Button { bodyFocused = false; titleFocused = false; dismiss() } label: { Image(systemName: "checkmark") }
-                    .buttonStyle(.glassProminent)
-                    .tint(Theme.blue)
-            }
-        }
+        .toolbar { topBar }
         .tint(Theme.blue)
-        // Like Notes, the format panel takes the keyboard's place; the selection is kept.
-        .safeAreaInset(edge: .bottom) {
-            if bodyFocused || titleFocused {
-                formatBar
-            } else if showFormat {
-                FormatPanel(current: currentFormat, apply: applyFormat, list: { toggleList($0) }) {
-                    withAnimation(.snappy) { showFormat = false }
-                    bodyFocused = true
-                }
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 30))
-                .padding(.horizontal, 10)
-                .padding(.bottom, 4)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        .onChange(of: bodyFocused) { if bodyFocused { withAnimation(.snappy) { showFormat = false } } }
+        .safeAreaInset(edge: .bottom) { bottomBar }
         .onChange(of: titleFocused) { if titleFocused { withAnimation(.snappy) { showFormat = false } } }
-        .onAppear(perform: load)
-        .onChange(of: text) { old, new in
-            guard loaded else { return }
-            lastTextEdit = .now
-            if !adjusting { continueListIfNeeded(old: old, new: new) }
-            store()
-        }
-        .onChange(of: selection) { checkboxTapIfNeeded() }
-        // The picker hangs off the note itself: the keyboard bar disappears while the
-        // picker is open, which used to drop the chosen photos.
+        .onChange(of: controller.isEditing) { if controller.isEditing { withAnimation(.snappy) { showFormat = false } } }
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoItems, maxSelectionCount: 10, matching: .images)
         .onChange(of: photoItems) {
             let picked = photoItems
@@ -298,56 +264,126 @@ struct NoteEditorView: View {
             photoItems = []
             Task { await addPhotos(picked) }
         }
+        .fullScreenCover(isPresented: $showCamera) {
+            CameraPicker { addImage($0) }.ignoresSafeArea()
+        }
+        .fullScreenCover(item: Binding(get: { viewingImage.map(IdentifiedImage.init) }, set: { viewingImage = $0?.image })) { item in
+            ImageViewer(image: item.image)
+        }
+        .confirmationDialog("Photo", isPresented: Binding(get: { tappedImage != nil }, set: { if !$0 { tappedImage = nil } }),
+                            titleVisibility: .hidden, presenting: tappedImage) { img in
+            Button("View") { viewingImage = img.original }
+            Button("Small") { controller.resize(img, to: 0.34) }
+            Button("Medium") { controller.resize(img, to: 0.6) }
+            Button("Large") { controller.resize(img, to: 1) }
+            Button("Delete Photo", role: .destructive) { deleteImage(img) }
+        }
+        .alert("Add Link", isPresented: $linkPrompt) {
+            TextField("Address", text: $linkAddress).keyboardType(.URL).textInputAutocapitalization(.never)
+            if controller.selectedText.isEmpty { TextField("Text (optional)", text: $linkTitle) }
+            Button("Add") { addLink() }
+            Button("Cancel", role: .cancel) {}
+        }
+        .confirmationDialog("Delete this note?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete Note", role: .destructive) { ctx.delete(note); try? ctx.save(); dismiss() }
+        }
+        .onAppear(perform: load)
         .onDisappear(perform: commit)
     }
 
-    /// Notes-style glass bar that floats a fixed gap above the keyboard (the system
-    /// keyboard toolbar sat flush against the keys).
-    private var formatBar: some View {
-        HStack {
-            GlassEffectContainer {
-                HStack(spacing: 22) {
-                    Button { bodyFocused = false; titleFocused = false; withAnimation(.snappy) { showFormat = true } } label: {
-                        Image(systemName: "textformat")
+    // MARK: Bars
+
+    @ToolbarContentBuilder
+    private var topBar: some ToolbarContent {
+        if editing {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { controller.endEditing(); titleFocused = false } label: { Image(systemName: "checkmark") }
+                    .buttonStyle(.glassProminent)
+                    .tint(Theme.blue)
+            }
+        } else {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                ShareLink(item: "\(note.displayTitle)\n\n\(note.body)") { Image(systemName: "square.and.arrow.up") }
+                Menu {
+                    Button(note.pinned ? "Unpin Note" : "Pin Note", systemImage: note.pinned ? "pin.slash" : "pin") {
+                        note.pinned.toggle(); try? ctx.save()
                     }
-                    .accessibilityLabel("Format")
-                    Button { moveToBody(); toggleList(.checklist) } label: { Image(systemName: "checklist") }
-                        .accessibilityLabel("Checklist")
-                    Button { moveToBody(); toggleList(.bullet) } label: { Image(systemName: "list.bullet") }
-                        .accessibilityLabel("Bulleted List")
-                    Button { bodyFocused = false; titleFocused = false; showPhotoPicker = true } label: { Image(systemName: "photo.badge.plus") }
-                        .accessibilityLabel("Add Photos")
+                    Button("Delete Note", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                } label: { Image(systemName: "ellipsis") }
+            }
+        }
+    }
+
+    /// Notes' bottom bar when reading (checklist, attach, link + compose), and the
+    /// formatting bar above the keyboard while typing.
+    @ViewBuilder
+    private var bottomBar: some View {
+        if showFormat {
+            FormatPanel(current: controller.currentFormat, apply: { controller.apply($0) },
+                        list: { controller.toggleList($0) }) {
+                withAnimation(.snappy) { showFormat = false }
+                controller.beginEditing()
+            }
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 30))
+            .padding(.horizontal, 10)
+            .padding(.bottom, 4)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        } else {
+            HStack {
+                GlassEffectContainer {
+                    HStack(spacing: 26) {
+                        if editing {
+                            Button { controller.endEditing(); titleFocused = false; withAnimation(.snappy) { showFormat = true } } label: {
+                                Image(systemName: "textformat")
+                            }
+                            .accessibilityLabel("Format")
+                        }
+                        Button { titleFocused = false; controller.toggleList(.checklist) } label: { Image(systemName: "checklist") }
+                            .accessibilityLabel("Checklist")
+                        attachMenu
+                        Button { prepareLink() } label: { Image(systemName: "link") }
+                            .accessibilityLabel("Add Link")
+                    }
+                    .font(.system(size: 20, weight: .medium))
+                    .padding(.horizontal, 22)
+                    .frame(height: 50)
+                    .glassEffect(.regular.interactive(), in: Capsule())
                 }
-                .font(.system(size: 19, weight: .medium))
-                .padding(.horizontal, 20)
-                .frame(height: 48)
-                .glassEffect(.regular.interactive(), in: Capsule())
+                Spacer()
+                if editing {
+                    Button { controller.endEditing(); titleFocused = false } label: {
+                        Image(systemName: "keyboard.chevron.compact.down").font(.system(size: 18, weight: .medium))
+                            .frame(width: 50, height: 50)
+                    }
+                    .glassEffect(.regular.interactive(), in: Circle())
+                    .accessibilityLabel("Hide Keyboard")
+                } else if let onCompose {
+                    Button(action: onCompose) {
+                        Image(systemName: "square.and.pencil").font(.system(size: 20, weight: .medium))
+                            .frame(width: 50, height: 50)
+                    }
+                    .glassEffect(.regular.interactive(), in: Circle())
+                    .accessibilityLabel("New Note")
+                }
             }
-            Spacer()
-            Button { bodyFocused = false; titleFocused = false } label: {
-                Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).frame(width: 48, height: 48)
-            }
-            .glassEffect(.regular.interactive(), in: Circle())
-            .accessibilityLabel("Hide Keyboard")
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(Theme.blue)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 10)
-        .transition(.move(edge: .bottom).combined(with: .opacity))
-    }
-
-    /// List buttons pressed while typing the title start the list in the body.
-    private func moveToBody() {
-        guard titleFocused else { return }
-        titleFocused = false
-        bodyFocused = true
-        if text.characters.isEmpty {
-            selection = AttributedTextSelection(insertionPoint: text.startIndex)
+            .buttonStyle(.plain)
+            .foregroundStyle(editing ? Theme.blue : .white)
+            .padding(.horizontal, 16)
+            .padding(.bottom, editing ? 10 : 4)
         }
     }
 
-    // MARK: Linked end
+    private var attachMenu: some View {
+        Menu {
+            if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                Button("Take Photo", systemImage: "camera") { controller.endEditing(); showCamera = true }
+            }
+            Button("Choose Photo", systemImage: "photo.on.rectangle") { controller.endEditing(); showPhotoPicker = true }
+        } label: {
+            Image(systemName: "paperclip")
+        }
+        .accessibilityLabel("Attach")
+    }
 
     private var linkCard: some View {
         let round = linkedRound
@@ -364,7 +400,7 @@ struct NoteEditorView: View {
         let tappable = canOpenLink && round != nil && router != nil
         return Button {
             guard let round, let router else { return }
-            bodyFocused = false
+            controller.endEditing()
             router.open(round)
             dismiss()   // back to the Notes list, so returning to Notes isn't stuck in the note
         } label: {
@@ -390,188 +426,81 @@ struct NoteEditorView: View {
         .accessibilityHint(tappable ? "Opens this round in History" : "")
     }
 
-    // MARK: Rich text
+    // MARK: Content
 
     private func load() {
         guard !loaded else { return }
-        text = RichNote.decode(note.richBody) ?? AttributedString(note.body)
-        styleChecklists(&text)
         loaded = true
-        if note.title.isEmpty && note.body.isEmpty { bodyFocused = true }
+        let images = Dictionary(note.attachments.compactMap { a in UIImage(data: a.imageData).map { (a.id, $0) } },
+                                uniquingKeysWith: { a, _ in a })
+        let text = NoteDoc.decode(note.richBody, images: images) ?? RichNote.legacyText(note.richBody, plain: note.body)
+        // Photos from before inline images go at the end of the note.
+        var placed = Set<UUID>()
+        text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: text.length)) { v, _, _ in
+            if let i = v as? ImageAttachment { placed.insert(i.id) }
+        }
+        for a in note.attachments.sorted(by: { $0.created < $1.created }) where !placed.contains(a.id) {
+            if let img = UIImage(data: a.imageData) {
+                text.append(NSAttributedString(string: "\n", attributes: NoteFonts.attributes(.init())))
+                text.append(NSAttributedString(attachment: ImageAttachment(id: a.id, image: img, widthFraction: 1)))
+            }
+        }
+        controller.load(text)
+        controller.onChange = { store() }
+        controller.onImageTap = { tappedImage = $0 }
+        if note.title.isEmpty && note.body.isEmpty { titleFocused = true }
     }
 
     private func store() {
-        note.body = String(text.characters)
-        note.richBody = RichNote.encode(text, context: fontContext)
+        let text = controller.attributedText
+        note.body = NoteDoc.plain(text)
+        note.richBody = NoteDoc.encode(text)
     }
 
-    private var currentFormat: RichNote.Format {
-        let attrs = selection.typingAttributes(in: text)
-        return RichNote.format(of: attrs, context: fontContext)
+    private func prepareLink() {
+        titleFocused = false
+        linkAddress = ""
+        linkTitle = ""
+        if !controller.isEditing { controller.beginEditing(at: controller.attributedText.length) }
+        linkPrompt = true
     }
 
-    private func applyFormat(_ change: RichNote.Change) {
-        text.transformAttributes(in: &selection) { c in
-            var f = RichNote.format(of: c, context: fontContext)
-            switch change {
-            case .style(let s): f.style = s
-            case .bold: f.bold.toggle()
-            case .italic: f.italic.toggle()
-            case .underline: f.underline.toggle()
-            case .strikethrough: f.strikethrough.toggle()
-            }
-            RichNote.apply(f, to: &c)
-        }
-    }
-
-    // MARK: Lists (Apple Notes behaviour)
-
-    private func insertionIndex(in t: AttributedString) -> AttributedString.Index {
-        switch selection.indices(in: t) {
-        case .insertionPoint(let i): return i
-        case .ranges(let r): return r.ranges.first?.lowerBound ?? t.characters.endIndex
-        }
-    }
-
-    private func lineStart(in t: AttributedString, at idx: AttributedString.Index) -> AttributedString.Index {
-        let chars = t.characters
-        var start = idx
-        while start > chars.startIndex {
-            let prev = chars.index(before: start)
-            if chars[prev] == "\n" { break }
-            start = prev
-        }
-        return start
-    }
-
-    private func lineText(in t: AttributedString, from start: AttributedString.Index) -> String {
-        String(t.characters[start...].prefix { $0 != "\n" })
-    }
-
-    /// Checklist, bulleted, dashed or numbered list button: adds that list to the
-    /// line, switches the line to it, or removes it if it's already that kind.
-    private func toggleList(_ kind: RichNote.ListKind) {
-        adjusting = true
-        defer { adjusting = false }
-        text.transform(updating: &selection) { t in
-            let start = lineStart(in: t, at: insertionIndex(in: t))
-            let line = lineText(in: t, from: start)
-            let existing = RichNote.listPrefix(of: line)
-            if let existing {
-                let end = t.characters.index(start, offsetBy: existing.length)
-                if existing.kind == kind {
-                    t.removeSubrange(start..<end)
-                } else {
-                    t.replaceSubrange(start..<end, with: AttributedString(kind.marker(number: 1)))
-                }
-            } else {
-                t.insert(AttributedString(kind.marker(number: 1)), at: start)
-            }
-            styleChecklists(&t)
-        }
-    }
-
-    /// Return inside a list starts the next item; Return on an empty item ends the list.
-    /// Works from a diff of the text (autocorrect can change more than the one character).
-    private func continueListIfNeeded(old: AttributedString, new: AttributedString) {
-        let o = Array(old.characters), n = Array(new.characters)
-        guard n.count > o.count else { return }
-        var i = 0
-        while i < o.count && o[i] == n[i] { i += 1 }
-        let inserted = i..<(i + n.count - o.count)
-        guard let nl = inserted.last(where: { n[$0] == "\n" }) else { return }
-        var lineStartOffset = nl
-        while lineStartOffset > 0 && n[lineStartOffset - 1] != "\n" { lineStartOffset -= 1 }
-        let prevLine = String(n[lineStartOffset..<nl])
-        guard RichNote.listPrefix(of: prevLine) != nil else { return }
-        // Let the keyboard finish its own edit (Return + autocorrect) before touching the text.
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(30))
-            applyListContinuation(newlineOffset: nl, lineStartOffset: lineStartOffset)
-        }
-    }
-
-    private func applyListContinuation(newlineOffset nl: Int, lineStartOffset: Int) {
-        let n = Array(text.characters)
-        guard nl < n.count, n[nl] == "\n" else { return }
-        let prevLine = String(n[lineStartOffset..<nl])
-        guard let prefix = RichNote.listPrefix(of: prevLine) else { return }
-        adjusting = true
-        defer { adjusting = false }
-        var caret = 0
-        text.transform(updating: &selection) { t in
-            let chars = t.characters
-            if prevLine.count == prefix.length {
-                // Empty item: drop its marker and the line break, leaving a plain empty line.
-                let a = chars.index(chars.startIndex, offsetBy: lineStartOffset)
-                let b = chars.index(chars.startIndex, offsetBy: nl + 1)
-                t.removeSubrange(a..<b)
-                caret = lineStartOffset
-            } else {
-                let next = prefix.kind == .numbered ? prefix.number + 1 : 1
-                let marker = prefix.kind.marker(number: next)
-                t.insert(AttributedString(marker), at: chars.index(chars.startIndex, offsetBy: nl + 1))
-                caret = nl + 1 + marker.count
-            }
-            styleChecklists(&t)
-        }
-        selection = AttributedTextSelection(insertionPoint: text.characters.index(text.characters.startIndex, offsetBy: caret))
-    }
-
-    /// Tapping a checklist circle checks or unchecks that item, like Notes. iOS snaps a
-    /// tap on the circle to the start of the item, so the tap's x position (inside the
-    /// circle column) is what tells it apart from placing the caret.
-    private func checkboxTapIfNeeded() {
-        guard loaded, !adjusting, Date.now.timeIntervalSince(lastTextEdit) > 0.25,
-              let tap = lastTap, Date.now.timeIntervalSince(tap.at) < 0.6, tap.x < 34,
-              case .insertionPoint(let idx) = selection.indices(in: text) else { return }
-        lastTap = nil
-        let start = lineStart(in: text, at: idx)
-        let offset = text.characters.distance(from: start, to: idx)
-        let line = lineText(in: text, from: start)
-        guard offset <= 2, let prefix = RichNote.listPrefix(of: line), prefix.kind == .checklist else { return }
-        adjusting = true
-        defer { adjusting = false }
-        text.transform(updating: &selection) { t in
-            let end = t.characters.index(after: start)
-            t.replaceSubrange(start..<end, with: AttributedString(prefix.checked ? "○" : "●"))
-            styleChecklists(&t)
-        }
-        // Park the caret at the end of the item so the next tap doesn't toggle again.
-        let lineEnd = text.characters.index(start, offsetBy: line.count)
-        selection = AttributedTextSelection(insertionPoint: lineEnd)
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-    }
-
-    /// Done items get a blue filled circle and dimmed text; to-dos a grey ring.
-    private func styleChecklists(_ t: inout AttributedString) {
-        var idx = t.characters.startIndex
-        while idx < t.characters.endIndex {
-            let line = lineText(in: t, from: idx)
-            let lineEnd = t.characters.index(idx, offsetBy: line.count)
-            if let p = RichNote.listPrefix(of: line), p.kind == .checklist {
-                let mark = idx..<t.characters.index(after: idx)
-                t[mark].foregroundColor = p.checked ? Theme.blue : Theme.secondaryText
-                let body = t.characters.index(idx, offsetBy: p.length)..<lineEnd
-                if !body.isEmpty { t[body].foregroundColor = p.checked ? Theme.secondaryText : nil }
-            }
-            idx = lineEnd < t.characters.endIndex ? t.characters.index(after: lineEnd) : lineEnd
-        }
+    private func addLink() {
+        var address = linkAddress.trimmingCharacters(in: .whitespaces)
+        guard !address.isEmpty else { return }
+        if !address.contains("://") { address = "https://" + address }
+        guard let url = URL(string: address) else { return }
+        controller.addLink(url, title: linkTitle)
     }
 
     private func addPhotos(_ picked: [PhotosPickerItem]) async {
         for item in picked {
             guard let data = try? await item.loadTransferable(type: Data.self),
-                  let jpeg = NoteImageStore.downscaled(data) else { continue }
-            let a = NoteAttachment(imageData: jpeg)
-            ctx.insert(a)
-            note.attachments.append(a)
+                  let image = UIImage(data: data) else { continue }
+            addImage(image)
         }
-        note.modified = .now
-        try? ctx.save()
+    }
+
+    private func addImage(_ image: UIImage) {
+        guard let jpeg = NoteImageStore.downscaled(image.jpegData(compressionQuality: 0.95) ?? Data()),
+              let stored = UIImage(data: jpeg) else { return }
+        let a = NoteAttachment(imageData: jpeg)
+        ctx.insert(a)
+        note.attachments.append(a)
+        controller.insertImage(id: a.id, image: stored)
+    }
+
+    private func deleteImage(_ img: ImageAttachment) {
+        controller.remove(img)
+        if let a = note.attachments.first(where: { $0.id == img.id }) {
+            note.attachments.removeAll { $0.id == img.id }
+            ctx.delete(a)
+        }
+        store()
     }
 
     private func commit() {
+        store()
         if note.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
             note.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
             note.attachments.isEmpty {
@@ -581,6 +510,29 @@ struct NoteEditorView: View {
         }
         try? ctx.save()
         SyncManager.shared.pushContextToWatch()
+    }
+}
+
+private struct IdentifiedImage: Identifiable {
+    let image: UIImage
+    var id: ObjectIdentifier { ObjectIdentifier(image) }
+}
+
+/// Full-screen photo, pinch to zoom.
+struct ImageViewer: View {
+    let image: UIImage
+    @Environment(\.dismiss) private var dismiss
+    @State private var scale: CGFloat = 1
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.black.ignoresSafeArea()
+            Image(uiImage: image).resizable().scaledToFit()
+                .scaleEffect(scale)
+                .gesture(MagnifyGesture().onChanged { scale = max(1, $0.magnification) }.onEnded { _ in withAnimation { scale = 1 } })
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            GlassIconButton(systemName: "xmark") { dismiss() }.padding(16)
+        }
     }
 }
 
@@ -708,7 +660,32 @@ enum RichNote {
 
     enum Change { case style(Style), bold, italic, underline, strikethrough }
 
-    private struct Run: Codable { var text: String; var format: Format }
+    struct Run: Codable { var text: String; var format: Format }
+
+    /// Notes saved before the UIKit editor: format runs, with "○ " / "● " checklist text.
+    static func legacyText(_ data: Data?, plain: String) -> NSMutableAttributedString {
+        let out = NSMutableAttributedString()
+        if let data, let runs = try? JSONDecoder().decode([Run].self, from: data) {
+            for r in runs { out.append(NSAttributedString(string: r.text, attributes: NoteFonts.attributes(r.format))) }
+        } else {
+            out.append(NSAttributedString(string: plain, attributes: NoteFonts.attributes(.init())))
+        }
+        // Turn old text checkboxes into real ones.
+        var i = 0
+        while i < out.length {
+            let ns = out.string as NSString
+            let line = ns.paragraphRange(for: NSRange(location: i, length: 0))
+            let head = ns.substring(with: NSRange(location: line.location, length: min(2, line.length)))
+            if head == "○ " || head == "● " {
+                let box = NSMutableAttributedString(attachment: CheckboxAttachment(checked: head == "● "))
+                box.addAttributes(NoteFonts.attributes(.init()), range: NSRange(location: 0, length: 1))
+                out.replaceCharacters(in: NSRange(location: line.location, length: 1), with: box)
+            }
+            i = NSMaxRange((out.string as NSString).paragraphRange(for: NSRange(location: line.location, length: 0)))
+            if i == line.location { i += 1 }
+        }
+        return out
+    }
 
     static func format(of c: AttributeContainer, context: Font.Context) -> Format {
         var f = Format()

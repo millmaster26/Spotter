@@ -13,13 +13,14 @@
 		22680B0FA01D3FF493E77B3E /* ScoringSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 734375787A27E11E6D4B2F29 /* ScoringSession.swift */; };
 		2708DB5C42236909E13BE518 /* Workout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FB9256907FAACF7EBDCED9E /* Workout.swift */; };
 		2AAE333264CA9B62E69FA78E /* StartRoundWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF4579E665536F5C911CD591 /* StartRoundWidget.swift */; };
-		2E7F7583D7F58680BF042417 /* SampleData.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBB85B844188BEF5FE2FDF0F /* SampleData.swift */; };
 		35E07BA2D51880018E80735B /* WatchRoundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5669F496DC899459DFCEEB23 /* WatchRoundView.swift */; };
 		3E7DDA9DFA0A962F6C5BC1C0 /* CSVRoundParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 310EC2F0280FF7EDCE42CB69 /* CSVRoundParser.swift */; };
 		44BB78D94B901858257E5103 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F1764316B19C2DE560C1BAD /* Models.swift */; };
 		52FF9CFF310490ECB3543136 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F3F8C84BD3FF295C96AF95D /* ProfileView.swift */; };
 		6FD76E63AB27DD07504B1D97 /* Sync.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD03DD6047CB0EF4AE792508 /* Sync.swift */; };
+		75667EA2AC29E9DE2B8C7DCC /* DataTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13B543298D2160D57B2B1EFA /* DataTools.swift */; };
 		77F80A7D7588ECFFDDE1448B /* LiveScoringView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EB83AD5801AF6F6284711B4 /* LiveScoringView.swift */; };
+		7F74AABBAF45FD821555791B /* NoteTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 737DA7032AA5CFB37B03EC1D /* NoteTextView.swift */; };
 		7F8C7C555154096E083B3774 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF5780ACDFF03E72760D849F /* Theme.swift */; };
 		8486A92528AFC0DBB7F5933E /* TargetFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28BC19AF0F4338BBA08881E3 /* TargetFace.swift */; };
 		8A0DB20B1EEEB4AB93B699A6 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FD8D9DE5DA3D24190C73056 /* HistoryView.swift */; };
@@ -89,6 +90,7 @@
 
 /* Begin PBXFileReference section */
 		0277ECA7B56BDBD6436284F9 /* TabHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabHeader.swift; sourceTree = "<group>"; };
+		13B543298D2160D57B2B1EFA /* DataTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataTools.swift; sourceTree = "<group>"; };
 		19F57F8D0505F2ED6FE2A40C /* RoundPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundPreset.swift; sourceTree = "<group>"; };
 		1C8057BC312FA536AB162E88 /* RoundFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundFlowView.swift; sourceTree = "<group>"; };
 		1E1ADFD242527FB4DCEDC287 /* ArcheryScoringWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ArcheryScoringWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -106,6 +108,7 @@
 		619D6BABD57C37880F6870AB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		6F1764316B19C2DE560C1BAD /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		734375787A27E11E6D4B2F29 /* ScoringSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoringSession.swift; sourceTree = "<group>"; };
+		737DA7032AA5CFB37B03EC1D /* NoteTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTextView.swift; sourceTree = "<group>"; };
 		786F1282E41699F44DB4D4E3 /* ArcheryApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArcheryApp.swift; sourceTree = "<group>"; };
 		78E8799F35009F942336E855 /* DebugHealthSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugHealthSeed.swift; sourceTree = "<group>"; };
 		87F487CD121EFE926C2F8F97 /* CSVImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVImport.swift; sourceTree = "<group>"; };
@@ -120,7 +123,6 @@
 		D91EEAEB04BA2940D147284A /* NotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesView.swift; sourceTree = "<group>"; };
 		F5A544F0A6CDA00E3EF44CCD /* ArcheryScoring.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ArcheryScoring.entitlements; sourceTree = "<group>"; };
 		F78AC08371C8740ADEC72D67 /* NoteImages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteImages.swift; sourceTree = "<group>"; };
-		FBB85B844188BEF5FE2FDF0F /* SampleData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleData.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -165,6 +167,7 @@
 				F5A544F0A6CDA00E3EF44CCD /* ArcheryScoring.entitlements */,
 				87F487CD121EFE926C2F8F97 /* CSVImport.swift */,
 				310EC2F0280FF7EDCE42CB69 /* CSVRoundParser.swift */,
+				13B543298D2160D57B2B1EFA /* DataTools.swift */,
 				78E8799F35009F942336E855 /* DebugHealthSeed.swift */,
 				9FD8D9DE5DA3D24190C73056 /* HistoryView.swift */,
 				619D6BABD57C37880F6870AB /* Info.plist */,
@@ -172,10 +175,10 @@
 				4ED1B4FCE4661F9960BB29FB /* NewRoundSheet.swift */,
 				F78AC08371C8740ADEC72D67 /* NoteImages.swift */,
 				D91EEAEB04BA2940D147284A /* NotesView.swift */,
+				737DA7032AA5CFB37B03EC1D /* NoteTextView.swift */,
 				4F3F8C84BD3FF295C96AF95D /* ProfileView.swift */,
 				1C8057BC312FA536AB162E88 /* RoundFlowView.swift */,
 				CE3E9B88DE7DC27FF0ACA85A /* RoundSummaryView.swift */,
-				FBB85B844188BEF5FE2FDF0F /* SampleData.swift */,
 				1F024F84B809980FA50849C1 /* ScoringView.swift */,
 				0277ECA7B56BDBD6436284F9 /* TabHeader.swift */,
 			);
@@ -329,18 +332,19 @@
 				F21244F07BDDC22A952BEB1C /* ArcheryApp.swift in Sources */,
 				F92E3ACDE20A96EA62C7F67D /* CSVImport.swift in Sources */,
 				3E7DDA9DFA0A962F6C5BC1C0 /* CSVRoundParser.swift in Sources */,
+				75667EA2AC29E9DE2B8C7DCC /* DataTools.swift in Sources */,
 				CEE9BDA47A03DBF5BBF2574B /* DebugHealthSeed.swift in Sources */,
 				8A0DB20B1EEEB4AB93B699A6 /* HistoryView.swift in Sources */,
 				77F80A7D7588ECFFDDE1448B /* LiveScoringView.swift in Sources */,
 				44BB78D94B901858257E5103 /* Models.swift in Sources */,
 				FF8473DBDC5CF155B2FB58B1 /* NewRoundSheet.swift in Sources */,
 				B1DB3B3990F387B5A0E1A34C /* NoteImages.swift in Sources */,
+				7F74AABBAF45FD821555791B /* NoteTextView.swift in Sources */,
 				9DA0DD9E3330D99F198AC9AB /* NotesView.swift in Sources */,
 				52FF9CFF310490ECB3543136 /* ProfileView.swift in Sources */,
 				AC2BB518830A92FF217AA918 /* RoundFlowView.swift in Sources */,
 				18F67734F834556B2F096CBE /* RoundPreset.swift in Sources */,
 				DEF82B5C8C87ADBC017237C9 /* RoundSummaryView.swift in Sources */,
-				2E7F7583D7F58680BF042417 /* SampleData.swift in Sources */,
 				9C81E2E961944879DC5F44F9 /* ScoringSession.swift in Sources */,
 				F662678ABAFF5D302E83DC13 /* ScoringView.swift in Sources */,
 				E920D71CEA630CE820C3E85F /* Sync.swift in Sources */,
@@ -423,6 +427,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = iOS/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Archery;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Take photos to add to your notes.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Archery reads your heart rate and energy during a round so they appear with your score.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Archery saves each round to Apple Health as an Archery workout.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -467,6 +472,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = iOS/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Archery;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Take photos to add to your notes.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Archery reads your heart rate and energy during a round so they appear with your score.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Archery saves each round to Apple Health as an Archery workout.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
