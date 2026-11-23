@@ -298,8 +298,6 @@ struct ControlsOverlay: View {
                     bigButton("End", icon: "flag.checkered", color: Theme.red, action: onEnd)
                     bigButton("Cancel", icon: "trash.fill", color: .white) { confirmCancel = true }
                 }
-                Text("End saves the round. Cancel throws it away.")
-                    .font(.footnote).foregroundStyle(Theme.secondaryText)
             }
         }
         .confirmationDialog("Cancel this round?", isPresented: $confirmCancel, titleVisibility: .visible) {
