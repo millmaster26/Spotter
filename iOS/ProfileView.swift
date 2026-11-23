@@ -1,13 +1,13 @@
 import SwiftUI
 import SwiftData
+import PhotosUI
 
 /// Settings keys shared by the Profile page and the screens they change.
 enum Settings {
     static let name = "profile.name"
     static let bow = "profile.bow"
     static let drawWeight = "profile.drawWeight"
-    static let hand = "profile.hand"
-    static let countdown = "scoring.countdown"
+    static let photo = "profile.photo"
     static let magnifier = "scoring.magnifier"
     static let hideScores = "scoring.hideScores"
 }
@@ -16,15 +16,18 @@ enum Settings {
 /// like the account button in Fitness / Workout.
 struct ProfileButton: View {
     @AppStorage(Settings.name) private var name = ""
+    @AppStorage(Settings.photo) private var photo: Data?
     @Environment(AppRouter.self) private var router
 
     var body: some View {
         Button { router.showProfile = true } label: {
             Group {
-                if let initials = initials(name) {
-                    Text(initials).font(.system(size: 15, weight: .semibold, design: .rounded))
+                if let photo, let ui = UIImage(data: photo) {
+                    Image(uiImage: ui).resizable().scaledToFill().frame(width: 44, height: 44).clipShape(Circle())
+                } else if let initials = initials(name) {
+                    Text(initials).font(.system(size: 17, weight: .semibold, design: .rounded))
                 } else {
-                    Image(systemName: "person.fill").font(.system(size: 16, weight: .semibold))
+                    Image(systemName: "person.fill").font(.system(size: 19, weight: .semibold))
                 }
             }
             .foregroundStyle(.white)
@@ -51,8 +54,8 @@ struct ProfileView: View {
     @AppStorage(Settings.name) private var name = ""
     @AppStorage(Settings.bow) private var bow = "Recurve"
     @AppStorage(Settings.drawWeight) private var drawWeight = 30
-    @AppStorage(Settings.hand) private var hand = "Right"
-    @AppStorage(Settings.countdown) private var countdown = true
+    @AppStorage(Settings.photo) private var photo: Data?
+    @State private var photoItem: PhotosPickerItem?
     @AppStorage(Settings.magnifier) private var magnifier = true
     @AppStorage(Settings.hideScores) private var hideScores = false
     @AppStorage(WorkoutManager.enabledKey) private var saveToHealth = true
@@ -83,23 +86,16 @@ struct ProfileView: View {
                     Stepper(value: $drawWeight, in: 10...80) {
                         LabeledContent("Draw Weight", value: "\(drawWeight) lb")
                     }
-                    Picker("Shooting Hand", selection: $hand) {
-                        Text("Right").tag("Right")
-                        Text("Left").tag("Left")
-                    }
                 }
 
                 Section {
-                    Toggle(isOn: $countdown) {
-                        Label("Countdown", systemImage: "timer")
-                    }
                     Toggle(isOn: $magnifier) {
                         Label("Magnifier While Plotting", systemImage: "plus.magnifyingglass")
                     }
                 } header: {
                     Text("Scoring")
                 } footer: {
-                    Text("Countdown shows 3‑2‑1 before the first end. The magnifier floats above your finger so you can see exactly where the arrow lands.")
+                    Text("The magnifier floats above your finger so you can see exactly where the arrow lands.")
                 }
 
                 Section {
@@ -179,16 +175,31 @@ struct ProfileView: View {
 
     private var header: some View {
         VStack(spacing: 8) {
-            ZStack {
-                Circle().fill(LinearGradient(colors: [Theme.yellow, Color(red: 1, green: 0.62, blue: 0.04)],
-                                             startPoint: .top, endPoint: .bottom))
-                if let i = initials(name) {
-                    Text(i).font(.system(size: 34, weight: .bold, design: .rounded)).foregroundStyle(.black)
-                } else {
-                    Image(systemName: "person.fill").font(.system(size: 34, weight: .semibold)).foregroundStyle(.black)
+            // Tap the avatar to choose a profile photo, like the Fitness account sheet.
+            PhotosPicker(selection: $photoItem, matching: .images) {
+                ProfileAvatar(name: name, photo: photo, size: 84)
+                    .overlay(alignment: .bottom) {
+                        Text("Edit").font(.caption2.weight(.semibold)).foregroundStyle(.white)
+                            .frame(width: 84, height: 22)
+                            .background(.black.opacity(0.45))
+                    }
+                    .clipShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .contextMenu {
+                if photo != nil {
+                    Button("Remove Photo", systemImage: "trash", role: .destructive) { photo = nil }
                 }
             }
-            .frame(width: 84, height: 84)
+            .onChange(of: photoItem) {
+                guard let item = photoItem else { return }
+                Task {
+                    if let data = try? await item.loadTransferable(type: Data.self) {
+                        photo = NoteImageStore.downscaled(data, maxSide: 400)
+                    }
+                    photoItem = nil
+                }
+            }
             Text(name.isEmpty ? "Archer" : name).font(.title2.bold())
             Text(subtitle).font(.subheadline).foregroundStyle(Theme.secondaryText)
         }
@@ -234,5 +245,30 @@ struct ProfileView: View {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         return "\(v) (\(b))"
+    }
+}
+
+/// Profile photo, or initials / a person glyph on the yellow gradient.
+struct ProfileAvatar: View {
+    var name: String
+    var photo: Data?
+    var size: CGFloat
+
+    var body: some View {
+        ZStack {
+            if let photo, let ui = UIImage(data: photo) {
+                Image(uiImage: ui).resizable().scaledToFill()
+            } else {
+                Circle().fill(LinearGradient(colors: [Theme.yellow, Color(red: 1, green: 0.62, blue: 0.04)],
+                                             startPoint: .top, endPoint: .bottom))
+                if let i = initials(name) {
+                    Text(i).font(.system(size: size * 0.4, weight: .bold, design: .rounded)).foregroundStyle(.black)
+                } else {
+                    Image(systemName: "person.fill").font(.system(size: size * 0.4, weight: .semibold)).foregroundStyle(.black)
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
     }
 }

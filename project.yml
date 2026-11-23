@@ -3,7 +3,7 @@ options:
   bundleIdPrefix: dev.archeryscoring
   deploymentTarget:
     iOS: "27.0"
-    watchOS: "27.0"
+    watchOS: "26.0"
   createIntermediateGroups: true
 settings:
   base:

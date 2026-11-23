@@ -33,7 +33,7 @@ struct RoundSummaryView: View {
         .background(Color.black)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(item: shareText) { Image(systemName: "square.and.arrow.up") }
+                ShareLink(item: shareText) { Image(systemName: "square.and.arrow.up").offset(y: -1.5) }  // optically centred
             }
         }
         .overlay(alignment: .bottom) {
@@ -60,7 +60,7 @@ struct RoundSummaryView: View {
                                area: CGRect(x: 0, y: 30, width: geo.size.width, height: geo.size.height * 0.62))
                 }
             }
-                .frame(height: 440)
+                .frame(height: 390)
                 .clipped()
                 .overlay(LinearGradient(stops: [.init(color: .black.opacity(0.15), location: 0),
                                                 .init(color: .black.opacity(0.25), location: 0.35),
@@ -68,6 +68,9 @@ struct RoundSummaryView: View {
                                                 .init(color: .black, location: 1)],
                                         startPoint: .top, endPoint: .bottom))
             VStack(alignment: .leading, spacing: 3) {
+                // Fitness puts the place above the workout name.
+                Label(round.distance <= 25 ? "Indoor Range" : "Outdoor Range", systemImage: "location.fill")
+                    .font(.subheadline.weight(.semibold))
                 Text(round.title).font(.largeTitle.bold())
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text("\(round.total)").font(.system(size: 32, weight: .bold, design: .rounded))

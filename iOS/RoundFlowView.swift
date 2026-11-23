@@ -6,7 +6,7 @@ struct RoundFlowView: View {
     let round: Round
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var ctx
-    @State private var phase: Phase = UserDefaults.standard.object(forKey: Settings.countdown) as? Bool == false ? .live : .countdown
+    @State private var phase: Phase = .countdown
     @State private var session: ScoringSession
 
     enum Phase { case countdown, live, summary }

@@ -86,9 +86,9 @@ struct HistoryView: View {
             }
         } label: {
             Image(systemName: "line.3.horizontal.decrease")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(filterActive ? .white : .white)
-                .frame(width: 38, height: 38)
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
         }
         .glassEffect(filterActive ? .regular.tint(Theme.red).interactive() : .regular.interactive(), in: Circle())
         .accessibilityLabel("Filter Sessions")

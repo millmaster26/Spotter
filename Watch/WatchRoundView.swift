@@ -12,6 +12,8 @@ struct WatchRoundView: View {
     @State private var page = 0
     @State private var counting = true
     @State private var showControls = false
+    @State private var finished = false
+    @State private var calories: Double = 0
 
     init(round: Round, onClose: @escaping () -> Void) {
         self.round = round
@@ -20,7 +22,10 @@ struct WatchRoundView: View {
     }
 
     var body: some View {
-        if counting {
+        if finished {
+            WatchRoundSummaryView(round: round, calories: calories, onDone: onClose)
+                .transition(.opacity)
+        } else if counting {
             WatchCountdownView(title: round.title) {
                 withAnimation(.easeOut(duration: 0.3)) { counting = false }
                 // Archery workout in Apple Health, with heart rate, starts with the first end.
@@ -39,9 +44,23 @@ struct WatchRoundView: View {
                 .animation(.default, value: page)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button { withAnimation { showControls = true } } label: { Image(systemName: "xmark") }
-                            .accessibilityLabel("Pause or End")
+                        Button { withAnimation { showControls = true } } label: {
+                            Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                        }
+                        .accessibilityLabel("Pause or End")
                     }
+                }
+            }
+            // "End n" centred in the top row, between the ✕ and the clock (watchOS has no
+            // centred toolbar slot).
+            .overlay(alignment: .top) {
+                if page == 0 && !showControls {
+                    Text("End \(min(session.currentEnd + 1, round.endsPlanned))")
+                        .font(.system(.headline, design: .rounded))
+                        .foregroundStyle(Theme.yellow)
+                        .padding(.top, 26)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
                 }
             }
             .overlay {
@@ -72,9 +91,11 @@ struct WatchRoundView: View {
         session.finish()
         try? ctx.save()
         SyncManager.shared.send(round: round)
+        calories = WorkoutManager.shared.activeCalories
         let meta = WorkoutManager.metadata(for: round)
         Task { await WorkoutManager.shared.end(metadata: meta, save: true) }
-        onClose()
+        WKInterfaceDevice.current().play(.success)
+        withAnimation(.easeOut(duration: 0.3)) { showControls = false; finished = true }
     }
 }
 
@@ -127,10 +148,7 @@ struct WatchPlotView: View {
             .padding(.bottom, 6)
         }
         .ignoresSafeArea(edges: .bottom)
-        // System title sits on the clock's baseline, next to the ✕.
-        .navigationTitle {
-            Text("End \(min(session.currentEnd + 1, session.round.endsPlanned))").foregroundStyle(Theme.yellow)
-        }
+
     }
 
     /// Liquid Glass loupe above the finger: the glass covers the whole lens, refracting
@@ -334,5 +352,70 @@ struct WatchCountdownView: View {
             }
             onDone()
         }
+    }
+}
+
+/// Workout-style summary after a Watch round, mirroring the iPhone's: the plot,
+/// your score, then the round details.
+struct WatchRoundSummaryView: View {
+    let round: Round
+    var calories: Double
+    var onDone: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                ZStack(alignment: .bottomLeading) {
+                    TargetFace(shots: round.shots, currentEnd: nil, dotSize: 5)
+                        .frame(height: 130)
+                        .frame(maxWidth: .infinity)
+                        .overlay(LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom))
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(round.title).font(.headline)
+                        HStack(alignment: .firstTextBaseline, spacing: 1) {
+                            Text("\(round.total)").font(.system(size: 30, weight: .bold, design: .rounded))
+                            Text("/\(round.maxScore)").font(.system(size: 16, weight: .bold, design: .rounded))
+                        }
+                        .foregroundStyle(Theme.yellow)
+                    }
+                }
+                if !round.isComplete {
+                    Text("Ended early · \(round.completedEnds) of \(round.endsPlanned) ends")
+                        .font(.footnote).foregroundStyle(Theme.secondaryText)
+                }
+                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                    GridRow {
+                        stat("Avg Arrow", String(format: "%.1f", round.avgArrow), Theme.yellow)
+                        stat("Avg End", String(format: "%.1f", round.avgEnd), Theme.red)
+                    }
+                    GridRow {
+                        stat("Arrows", "\(round.shots.count)", Theme.blue)
+                        stat("Duration", round.duration.clock, Theme.yellow)
+                    }
+                    if calories > 0 {
+                        GridRow {
+                            stat("X's", "\(round.xCount)", .white)
+                            stat("Active Cal", "\(Int(calories))", Theme.red)
+                        }
+                    }
+                }
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 16).fill(Theme.card))
+                Button(action: onDone) {
+                    Text("Done").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.yellow)
+                .padding(.top, 4)
+            }
+        }
+    }
+
+    private func stat(_ label: String, _ value: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(label).font(.caption2).foregroundStyle(Theme.secondaryText)
+            Text(value).font(.system(size: 20, weight: .bold, design: .rounded)).foregroundStyle(color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

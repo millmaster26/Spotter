@@ -25,11 +25,7 @@ struct ArcheryWatchApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
-            // App accent is the Scoring yellow; without it watchOS falls back to its
-            // default green, which showed up as an outline on the glass lens.
-            WatchHomeView().tint(Theme.yellow)
-        }
+        WindowGroup { WatchHomeView() }
         .modelContainer(container)
     }
 }

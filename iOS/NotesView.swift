@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import PhotosUI
 
 /// Apple Notes, in blue. Notes can stand alone or link to a scored end.
 struct NotesView: View {
@@ -88,7 +89,7 @@ struct NotesView: View {
             .pickerStyle(.menu)
         } label: {
             Image(systemName: "line.3.horizontal.decrease")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: 19, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 44, height: 44)
         }
@@ -191,12 +192,6 @@ struct NoteRow: View {
                 Image(uiImage: ui).resizable().scaledToFill()
                     .frame(width: 44, height: 44)
                     .clipShape(RoundedRectangle(cornerRadius: 11))
-            } else if note.linkLabel != nil {
-                MiniTarget(shots: round.map { r in note.endIndex.map { r.shots(inEnd: $0) } ?? r.shots } ?? [],
-                           color: Theme.blue, dot: 3)
-                    .frame(width: 34, height: 34)
-                    .padding(5)
-                    .background(RoundedRectangle(cornerRadius: 11).fill(Theme.blue.opacity(0.22)))
             }
         }
         .padding(.vertical, 2)
@@ -222,6 +217,12 @@ struct NoteEditorView: View {
     @State private var selection = AttributedTextSelection()
     @State private var loaded = false
     @State private var showFormat = false
+    @State private var showPhotoPicker = false
+    @State private var photoItems: [PhotosPickerItem] = []
+    @State private var lastTextEdit = Date.distantPast
+    @State private var adjusting = false
+    /// Where and when the last tap in the body landed (to spot taps on a checklist circle).
+    @State private var lastTap: (x: CGFloat, at: Date)?
     @FocusState private var bodyFocused: Bool
 
     private var linkedRound: Round? { rounds.first { $0.id == note.roundID } }
@@ -241,6 +242,7 @@ struct NoteEditorView: View {
                     .scrollDisabled(true)
                     .scrollContentBackground(.hidden)
                     .frame(minHeight: note.attachments.isEmpty ? 320 : 120, alignment: .top)
+                    .simultaneousGesture(SpatialTapGesture().onEnded { lastTap = ($0.location.x, .now) })
                     .padding(.horizontal, -5)
                 NoteImagesGrid(note: note)
                     .padding(.bottom, 24)
@@ -253,7 +255,7 @@ struct NoteEditorView: View {
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                ShareLink(item: "\(note.displayTitle)\n\n\(note.body)") { Image(systemName: "square.and.arrow.up") }
+                ShareLink(item: "\(note.displayTitle)\n\n\(note.body)") { Image(systemName: "square.and.arrow.up").offset(y: -1.5) }  // optically centred
                 Button { bodyFocused = false; dismiss() } label: { Image(systemName: "checkmark") }
                     .buttonStyle(.glassProminent)
                     .tint(Theme.blue)
@@ -265,7 +267,7 @@ struct NoteEditorView: View {
             if bodyFocused {
                 formatBar
             } else if showFormat {
-                FormatPanel(current: currentFormat, apply: applyFormat) {
+                FormatPanel(current: currentFormat, apply: applyFormat, list: { toggleList($0) }) {
                     withAnimation(.snappy) { showFormat = false }
                     bodyFocused = true
                 }
@@ -277,7 +279,22 @@ struct NoteEditorView: View {
         }
         .onChange(of: bodyFocused) { if bodyFocused { withAnimation(.snappy) { showFormat = false } } }
         .onAppear(perform: load)
-        .onChange(of: text) { if loaded { store() } }
+        .onChange(of: text) { old, new in
+            guard loaded else { return }
+            lastTextEdit = .now
+            if !adjusting { continueListIfNeeded(old: old, new: new) }
+            store()
+        }
+        .onChange(of: selection) { checkboxTapIfNeeded() }
+        // The picker hangs off the note itself: the keyboard bar disappears while the
+        // picker is open, which used to drop the chosen photos.
+        .photosPicker(isPresented: $showPhotoPicker, selection: $photoItems, maxSelectionCount: 10, matching: .images)
+        .onChange(of: photoItems) {
+            let picked = photoItems
+            guard !picked.isEmpty else { return }
+            photoItems = []
+            Task { await addPhotos(picked) }
+        }
         .onDisappear(perform: commit)
     }
 
@@ -291,11 +308,12 @@ struct NoteEditorView: View {
                         Image(systemName: "textformat")
                     }
                     .accessibilityLabel("Format")
-                    Button { toggleLinePrefix(.checklist) } label: { Image(systemName: "checklist") }
+                    Button { toggleList(.checklist) } label: { Image(systemName: "checklist") }
                         .accessibilityLabel("Checklist")
-                    Button { toggleLinePrefix(.bullet) } label: { Image(systemName: "list.bullet") }
+                    Button { toggleList(.bullet) } label: { Image(systemName: "list.bullet") }
                         .accessibilityLabel("Bulleted List")
-                    AddPhotosButton(note: note)
+                    Button { bodyFocused = false; showPhotoPicker = true } label: { Image(systemName: "photo.badge.plus") }
+                        .accessibilityLabel("Add Photos")
                 }
                 .font(.system(size: 19, weight: .medium))
                 .padding(.horizontal, 20)
@@ -364,6 +382,7 @@ struct NoteEditorView: View {
     private func load() {
         guard !loaded else { return }
         text = RichNote.decode(note.richBody) ?? AttributedString(note.body)
+        styleChecklists(&text)
         loaded = true
         if note.title.isEmpty && note.body.isEmpty { bodyFocused = true }
     }
@@ -392,39 +411,151 @@ struct NoteEditorView: View {
         }
     }
 
-    private enum LinePrefix { case checklist, bullet }
+    // MARK: Lists (Apple Notes behaviour)
 
-    /// Checklist cycles a line through ○ (to do) → ● (done) → plain. Bullet toggles "• ".
-    private func toggleLinePrefix(_ kind: LinePrefix) {
+    private func insertionIndex(in t: AttributedString) -> AttributedString.Index {
+        switch selection.indices(in: t) {
+        case .insertionPoint(let i): return i
+        case .ranges(let r): return r.ranges.first?.lowerBound ?? t.characters.endIndex
+        }
+    }
+
+    private func lineStart(in t: AttributedString, at idx: AttributedString.Index) -> AttributedString.Index {
+        let chars = t.characters
+        var start = idx
+        while start > chars.startIndex {
+            let prev = chars.index(before: start)
+            if chars[prev] == "\n" { break }
+            start = prev
+        }
+        return start
+    }
+
+    private func lineText(in t: AttributedString, from start: AttributedString.Index) -> String {
+        String(t.characters[start...].prefix { $0 != "\n" })
+    }
+
+    /// Checklist, bulleted, dashed or numbered list button: adds that list to the
+    /// line, switches the line to it, or removes it if it's already that kind.
+    private func toggleList(_ kind: RichNote.ListKind) {
+        adjusting = true
+        defer { adjusting = false }
+        text.transform(updating: &selection) { t in
+            let start = lineStart(in: t, at: insertionIndex(in: t))
+            let line = lineText(in: t, from: start)
+            let existing = RichNote.listPrefix(of: line)
+            if let existing {
+                let end = t.characters.index(start, offsetBy: existing.length)
+                if existing.kind == kind {
+                    t.removeSubrange(start..<end)
+                } else {
+                    t.replaceSubrange(start..<end, with: AttributedString(kind.marker(number: 1)))
+                }
+            } else {
+                t.insert(AttributedString(kind.marker(number: 1)), at: start)
+            }
+            styleChecklists(&t)
+        }
+    }
+
+    /// Return inside a list starts the next item; Return on an empty item ends the list.
+    /// Works from a diff of the text (autocorrect can change more than the one character).
+    private func continueListIfNeeded(old: AttributedString, new: AttributedString) {
+        let o = Array(old.characters), n = Array(new.characters)
+        guard n.count > o.count else { return }
+        var i = 0
+        while i < o.count && o[i] == n[i] { i += 1 }
+        let inserted = i..<(i + n.count - o.count)
+        guard let nl = inserted.last(where: { n[$0] == "\n" }) else { return }
+        var lineStartOffset = nl
+        while lineStartOffset > 0 && n[lineStartOffset - 1] != "\n" { lineStartOffset -= 1 }
+        let prevLine = String(n[lineStartOffset..<nl])
+        guard RichNote.listPrefix(of: prevLine) != nil else { return }
+        // Let the keyboard finish its own edit (Return + autocorrect) before touching the text.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(30))
+            applyListContinuation(newlineOffset: nl, lineStartOffset: lineStartOffset)
+        }
+    }
+
+    private func applyListContinuation(newlineOffset nl: Int, lineStartOffset: Int) {
+        let n = Array(text.characters)
+        guard nl < n.count, n[nl] == "\n" else { return }
+        let prevLine = String(n[lineStartOffset..<nl])
+        guard let prefix = RichNote.listPrefix(of: prevLine) else { return }
+        adjusting = true
+        defer { adjusting = false }
+        var caret = 0
         text.transform(updating: &selection) { t in
             let chars = t.characters
-            var idx: AttributedString.Index
-            switch selection.indices(in: t) {
-            case .insertionPoint(let i): idx = i
-            case .ranges(let r): idx = r.ranges.first?.lowerBound ?? chars.endIndex
+            if prevLine.count == prefix.length {
+                // Empty item: drop its marker and the line break, leaving a plain empty line.
+                let a = chars.index(chars.startIndex, offsetBy: lineStartOffset)
+                let b = chars.index(chars.startIndex, offsetBy: nl + 1)
+                t.removeSubrange(a..<b)
+                caret = lineStartOffset
+            } else {
+                let next = prefix.kind == .numbered ? prefix.number + 1 : 1
+                let marker = prefix.kind.marker(number: next)
+                t.insert(AttributedString(marker), at: chars.index(chars.startIndex, offsetBy: nl + 1))
+                caret = nl + 1 + marker.count
             }
-            var start = idx
-            while start > chars.startIndex {
-                let prev = chars.index(before: start)
-                if chars[prev] == "\n" { break }
-                start = prev
-            }
-            let line = String(chars[start...].prefix(2))
-            func replacePrefix(with new: String?) {
-                let end = t.characters.index(start, offsetBy: 2)
-                if let new { t.replaceSubrange(start..<end, with: AttributedString(new)) }
-                else { t.removeSubrange(start..<end) }
-            }
-            switch (kind, line) {
-            case (.checklist, RichNote.todo): replacePrefix(with: RichNote.done)
-            case (.checklist, RichNote.done): replacePrefix(with: nil)
-            case (.bullet, RichNote.bullet): replacePrefix(with: nil)
-            case (.checklist, RichNote.bullet): replacePrefix(with: RichNote.todo)
-            case (.bullet, RichNote.todo), (.bullet, RichNote.done): replacePrefix(with: RichNote.bullet)
-            case (.checklist, _): t.insert(AttributedString(RichNote.todo), at: start)
-            case (.bullet, _): t.insert(AttributedString(RichNote.bullet), at: start)
-            }
+            styleChecklists(&t)
         }
+        selection = AttributedTextSelection(insertionPoint: text.characters.index(text.characters.startIndex, offsetBy: caret))
+    }
+
+    /// Tapping a checklist circle checks or unchecks that item, like Notes. iOS snaps a
+    /// tap on the circle to the start of the item, so the tap's x position (inside the
+    /// circle column) is what tells it apart from placing the caret.
+    private func checkboxTapIfNeeded() {
+        guard loaded, !adjusting, Date.now.timeIntervalSince(lastTextEdit) > 0.25,
+              let tap = lastTap, Date.now.timeIntervalSince(tap.at) < 0.6, tap.x < 34,
+              case .insertionPoint(let idx) = selection.indices(in: text) else { return }
+        lastTap = nil
+        let start = lineStart(in: text, at: idx)
+        let offset = text.characters.distance(from: start, to: idx)
+        let line = lineText(in: text, from: start)
+        guard offset <= 2, let prefix = RichNote.listPrefix(of: line), prefix.kind == .checklist else { return }
+        adjusting = true
+        defer { adjusting = false }
+        text.transform(updating: &selection) { t in
+            let end = t.characters.index(after: start)
+            t.replaceSubrange(start..<end, with: AttributedString(prefix.checked ? "○" : "●"))
+            styleChecklists(&t)
+        }
+        // Park the caret at the end of the item so the next tap doesn't toggle again.
+        let lineEnd = text.characters.index(start, offsetBy: line.count)
+        selection = AttributedTextSelection(insertionPoint: lineEnd)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    /// Done items get a blue filled circle and dimmed text; to-dos a grey ring.
+    private func styleChecklists(_ t: inout AttributedString) {
+        var idx = t.characters.startIndex
+        while idx < t.characters.endIndex {
+            let line = lineText(in: t, from: idx)
+            let lineEnd = t.characters.index(idx, offsetBy: line.count)
+            if let p = RichNote.listPrefix(of: line), p.kind == .checklist {
+                let mark = idx..<t.characters.index(after: idx)
+                t[mark].foregroundColor = p.checked ? Theme.blue : Theme.secondaryText
+                let body = t.characters.index(idx, offsetBy: p.length)..<lineEnd
+                if !body.isEmpty { t[body].foregroundColor = p.checked ? Theme.secondaryText : nil }
+            }
+            idx = lineEnd < t.characters.endIndex ? t.characters.index(after: lineEnd) : lineEnd
+        }
+    }
+
+    private func addPhotos(_ picked: [PhotosPickerItem]) async {
+        for item in picked {
+            guard let data = try? await item.loadTransferable(type: Data.self),
+                  let jpeg = NoteImageStore.downscaled(data) else { continue }
+            let a = NoteAttachment(imageData: jpeg)
+            ctx.insert(a)
+            note.attachments.append(a)
+        }
+        note.modified = .now
+        try? ctx.save()
     }
 
     private func commit() {
@@ -440,59 +571,72 @@ struct NoteEditorView: View {
     }
 }
 
-/// Notes' "Aa" panel: paragraph style plus bold / italic / underline / strikethrough.
+/// Notes' "Aa" panel: paragraph styles as a row of text in each style, then
+/// B / I / U / S, then list types.
 struct FormatPanel: View {
     var current: RichNote.Format
     var apply: (RichNote.Change) -> Void
+    var list: (RichNote.ListKind) -> Void
     var onClose: () -> Void
     @State private var format: RichNote.Format = .init()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("Format").font(.headline)
                 Spacer()
                 Button(action: onClose) {
-                    Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).frame(width: 32, height: 32)
+                    Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).frame(width: 34, height: 34)
                 }
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: Circle())
             }
-            HStack(spacing: 8) {
-                ForEach(RichNote.Style.allCases, id: \.self) { s in
-                    Button {
-                        format.style = s; apply(.style(s))
-                    } label: {
-                        Text(s.label)
-                            .font(s.sample)
-                            .lineLimit(1).minimumScaleFactor(0.6)
-                            .foregroundStyle(format.style == s ? .white : .primary)
-                            .frame(maxWidth: .infinity, minHeight: 40)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(RichNote.Style.allCases, id: \.self) { s in
+                        Button { format.style = s; apply(.style(s)) } label: {
+                            Text(s.label).font(s.sample).fixedSize()
+                                .foregroundStyle(format.style == s ? .white : .primary)
+                                .padding(.horizontal, 12).frame(height: 40)
+                                .background(Capsule().fill(format.style == s ? Theme.blue : .clear))
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
-                    .glassEffect(format.style == s ? .regular.tint(Theme.blue).interactive() : .regular.interactive(),
-                                 in: RoundedRectangle(cornerRadius: 12))
                 }
             }
-            HStack(spacing: 8) {
-                toggle("bold", on: format.bold) { format.bold.toggle(); apply(.bold) }
-                toggle("italic", on: format.italic) { format.italic.toggle(); apply(.italic) }
-                toggle("underline", on: format.underline) { format.underline.toggle(); apply(.underline) }
-                toggle("strikethrough", on: format.strikethrough) { format.strikethrough.toggle(); apply(.strikethrough) }
+            HStack(spacing: 10) {
+                group {
+                    segment("bold", on: format.bold) { format.bold.toggle(); apply(.bold) }
+                    segment("italic", on: format.italic) { format.italic.toggle(); apply(.italic) }
+                    segment("underline", on: format.underline) { format.underline.toggle(); apply(.underline) }
+                    segment("strikethrough", on: format.strikethrough) { format.strikethrough.toggle(); apply(.strikethrough) }
+                }
+                group {
+                    segment("checklist", on: false) { list(.checklist) }
+                    segment("list.bullet", on: false) { list(.bullet) }
+                    segment("list.dash", on: false) { list(.dash) }
+                    segment("list.number", on: false) { list(.numbered) }
+                }
             }
         }
-        .padding(20)
+        .padding(18)
         .onAppear { format = current }
     }
 
-    private func toggle(_ icon: String, on: Bool, action: @escaping () -> Void) -> some View {
+    private func group<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        HStack(spacing: 0) { content() }
+            .frame(maxWidth: .infinity)
+            .glassEffect(.regular, in: Capsule())
+    }
+
+    private func segment(_ icon: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(on ? .white : .primary)
-                .frame(maxWidth: .infinity, minHeight: 44)
+            Image(systemName: icon).font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(on ? Theme.blue : .primary)
+                .frame(maxWidth: .infinity, minHeight: 42)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .glassEffect(on ? .regular.tint(Theme.blue).interactive() : .regular.interactive(), in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -503,6 +647,27 @@ enum RichNote {
     static let done = "● "
     static let bullet = "• "
 
+    enum ListKind { case checklist, bullet, dash, numbered
+        func marker(number: Int) -> String {
+            switch self { case .checklist: "○ "; case .bullet: "• "; case .dash: "– "; case .numbered: "\(number). " }
+        }
+    }
+
+    struct ListPrefix { var kind: ListKind; var length: Int; var number = 0; var checked = false }
+
+    /// The list marker a line starts with, if any.
+    static func listPrefix(of line: String) -> ListPrefix? {
+        if line.hasPrefix("○ ") { return .init(kind: .checklist, length: 2) }
+        if line.hasPrefix("● ") { return .init(kind: .checklist, length: 2, checked: true) }
+        if line.hasPrefix("• ") { return .init(kind: .bullet, length: 2) }
+        if line.hasPrefix("– ") { return .init(kind: .dash, length: 2) }
+        let digits = line.prefix { $0.isNumber }
+        if !digits.isEmpty, digits.count <= 3, line.dropFirst(digits.count).hasPrefix(". "), let n = Int(digits) {
+            return .init(kind: .numbered, length: digits.count + 2, number: n)
+        }
+        return nil
+    }
+
     enum Style: String, Codable, CaseIterable {
         case title, heading, subheading, body
         var label: String {
@@ -512,7 +677,7 @@ enum RichNote {
             switch self { case .title: .title.bold(); case .heading: .title2.bold(); case .subheading: .title3.weight(.semibold); case .body: .body }
         }
         var sample: Font {
-            switch self { case .title: .headline; case .heading: .subheadline.bold(); case .subheading: .subheadline.weight(.semibold); case .body: .subheadline }
+            switch self { case .title: .title2.bold(); case .heading: .headline; case .subheading: .subheadline.weight(.semibold); case .body: .body }
         }
         /// Point size at the default Dynamic Type size, used to recognise a run's style.
         var size: CGFloat {
