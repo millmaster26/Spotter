@@ -41,6 +41,7 @@
 		F3D9BDB86A85D58D9181E334 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF5780ACDFF03E72760D849F /* Theme.swift */; };
 		F623CB553EE0C58D2C4A7980 /* ArcheryScoringWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 1E1ADFD242527FB4DCEDC287 /* ArcheryScoringWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F662678ABAFF5D302E83DC13 /* ScoringView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F024F84B809980FA50849C1 /* ScoringView.swift */; };
+		F75B8CD099F332F9CF7E9EB5 /* RoundShareCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D467C0FEB78D438A980FEF0 /* RoundShareCard.swift */; };
 		F76A65B8C78F093E90248E57 /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5A415F7572F6A9FA182A327 /* WatchApp.swift */; };
 		F92E3ACDE20A96EA62C7F67D /* CSVImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87F487CD121EFE926C2F8F97 /* CSVImport.swift */; };
 		FF8473DBDC5CF155B2FB58B1 /* NewRoundSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ED1B4FCE4661F9960BB29FB /* NewRoundSheet.swift */; };
@@ -114,6 +115,7 @@
 		87F487CD121EFE926C2F8F97 /* CSVImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVImport.swift; sourceTree = "<group>"; };
 		8FB9256907FAACF7EBDCED9E /* Workout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Workout.swift; sourceTree = "<group>"; };
 		900A50AB1606F9AA0CDC3CC1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		9D467C0FEB78D438A980FEF0 /* RoundShareCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundShareCard.swift; sourceTree = "<group>"; };
 		9FD8D9DE5DA3D24190C73056 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
 		AF5780ACDFF03E72760D849F /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		B5A415F7572F6A9FA182A327 /* WatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchApp.swift; sourceTree = "<group>"; };
@@ -178,6 +180,7 @@
 				737DA7032AA5CFB37B03EC1D /* NoteTextView.swift */,
 				4F3F8C84BD3FF295C96AF95D /* ProfileView.swift */,
 				1C8057BC312FA536AB162E88 /* RoundFlowView.swift */,
+				9D467C0FEB78D438A980FEF0 /* RoundShareCard.swift */,
 				CE3E9B88DE7DC27FF0ACA85A /* RoundSummaryView.swift */,
 				1F024F84B809980FA50849C1 /* ScoringView.swift */,
 				0277ECA7B56BDBD6436284F9 /* TabHeader.swift */,
@@ -344,6 +347,7 @@
 				52FF9CFF310490ECB3543136 /* ProfileView.swift in Sources */,
 				AC2BB518830A92FF217AA918 /* RoundFlowView.swift in Sources */,
 				18F67734F834556B2F096CBE /* RoundPreset.swift in Sources */,
+				F75B8CD099F332F9CF7E9EB5 /* RoundShareCard.swift in Sources */,
 				DEF82B5C8C87ADBC017237C9 /* RoundSummaryView.swift in Sources */,
 				9C81E2E961944879DC5F44F9 /* ScoringSession.swift in Sources */,
 				F662678ABAFF5D302E83DC13 /* ScoringView.swift in Sources */,

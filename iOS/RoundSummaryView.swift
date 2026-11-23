@@ -6,6 +6,7 @@ struct RoundSummaryView: View {
     let round: Round
     var accent: Color
     var onDone: (() -> Void)? = nil
+    @State private var shareImage: RoundImage?
 
     var body: some View {
         ScrollView {
@@ -34,9 +35,17 @@ struct RoundSummaryView: View {
         .background(Color.black)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(item: shareText) { Image(systemName: "square.and.arrow.up").offset(y: -1.5) }  // optically centred
+                // Shares a picture of the round; the one-line text is only a fallback while it renders.
+                if let shareImage {
+                    ShareLink(item: shareImage, preview: SharePreview(shareImage.name, image: Image(uiImage: shareImage.preview))) {
+                        Image(systemName: "square.and.arrow.up").offset(y: -1.5)  // optically centred
+                    }
+                } else {
+                    ShareLink(item: shareText) { Image(systemName: "square.and.arrow.up").offset(y: -1.5) }
+                }
             }
         }
+        .task(id: round.shots.count) { shareImage = RoundShareCard.render(round, accent: accent) }
         .overlay(alignment: .bottom) {
             if let onDone {
                 Button(action: onDone) {
