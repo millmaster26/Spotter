@@ -26,7 +26,7 @@ struct RoundFlowView: View {
                     startWorkout()
                 }
             case .live:
-                LiveScoringView(session: session, onFinish: finish)
+                LiveScoringView(session: session, onFinish: finish, onCancel: cancel)
                     .transition(.opacity)
             case .summary:
                 RoundSummaryView(round: round, accent: Theme.yellow, onDone: { dismiss() })
@@ -68,6 +68,14 @@ struct RoundFlowView: View {
         } else {
             Task { await w.end(metadata: meta, save: save) }
         }
+    }
+
+    /// Throw the round away: nothing in History, no Health workout.
+    private func cancel() {
+        endWorkout(save: false)
+        ctx.delete(round)
+        try? ctx.save()
+        dismiss()
     }
 
     private func finish() {

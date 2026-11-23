@@ -34,6 +34,7 @@ struct ArcheryWatchApp: App {
 struct WatchHomeView: View {
     @Environment(\.modelContext) private var ctx
     @Query(sort: \Favorite.order) private var favorites: [Favorite]
+    @Query private var sightMarks: [SightMark]
     @State private var active: Round?
     @State private var showNew = false
     private var workout = WorkoutManager.shared
@@ -58,7 +59,15 @@ struct WatchHomeView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 0) {
                                 Text("\(fav.distance) m").font(.system(size: 20, weight: .bold, design: .rounded))
-                                Text("\(fav.ends) × \(fav.arrowsPerEnd)").font(.footnote).foregroundStyle(Theme.secondaryText)
+                                HStack(spacing: 6) {
+                                    Text("\(fav.ends) × \(fav.arrowsPerEnd)").foregroundStyle(Theme.secondaryText)
+                                    if let mark = sightMarks.first(where: { $0.distance == fav.distance }) {
+                                        Label(SightMark.format(mark.value), systemImage: "scope")
+                                            .labelStyle(.titleAndIcon)
+                                            .foregroundStyle(Theme.yellow)
+                                    }
+                                }
+                                .font(.footnote)
                             }
                             Spacer()
                             Image(systemName: "play.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(.black)

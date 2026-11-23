@@ -15,11 +15,13 @@ struct RoundSummaryView: View {
                     conditions
                     sectionHeader("Round Details")
                     details
-                    sectionHeader("Plot")
-                    GroupPlot(shots: round.shots).frame(height: 280)
-                        .clipShape(RoundedRectangle(cornerRadius: 18))
-                        .padding(8)
-                        .background(RoundedRectangle(cornerRadius: Layout.cardRadius).fill(Theme.card))
+                    if !round.imported {
+                        sectionHeader("Plot")
+                        GroupPlot(shots: round.shots).frame(height: 280)
+                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                            .padding(8)
+                            .background(RoundedRectangle(cornerRadius: Layout.cardRadius).fill(Theme.card))
+                    }
                     sectionHeader("Scorecard")
                     ScorecardView(round: round)
                         .padding(14)
@@ -56,7 +58,7 @@ struct RoundSummaryView: View {
             GeometryReader { geo in
                 ZStack {
                     Color.black
-                    TargetFace(shots: round.shots, currentEnd: nil, zoom: 1.3, dotSize: 12,
+                    TargetFace(shots: round.imported ? [] : round.shots, currentEnd: nil, zoom: 1.3, dotSize: 12,
                                area: CGRect(x: 0, y: 30, width: geo.size.width, height: geo.size.height * 0.62))
                 }
             }

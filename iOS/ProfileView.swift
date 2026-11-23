@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import PhotosUI
+import UniformTypeIdentifiers
 
 /// Settings keys shared by the Profile page and the screens they change.
 enum Settings {
@@ -64,6 +65,8 @@ struct ProfileView: View {
     @AppStorage(WorkoutManager.enabledKey) private var saveToHealth = true
 
     @State private var confirmErase = false
+    @State private var importing = false
+    @State private var importResult: String?
 
     private let bows = ["Recurve", "Compound", "Barebow", "Longbow"]
 
@@ -138,7 +141,10 @@ struct ProfileView: View {
                     Text("Favorites and notes sync to your Watch. Rounds you shoot on the Watch show up in History.")
                 }
 
-                Section("Data") {
+                Section {
+                    Button { importing = true } label: {
+                        Label("Import Rounds from CSV", systemImage: "square.and.arrow.down")
+                    }
                     Button {
                         SampleData.load(into: ctx)
                     } label: {
@@ -150,6 +156,10 @@ struct ProfileView: View {
                         Label("Erase All Rounds & Notes", systemImage: "trash")
                             .foregroundStyle(Theme.red)
                     }
+                } header: {
+                    Text("Data")
+                } footer: {
+                    Text("Import a CSV exported from another app (like RISE) or a spreadsheet. It needs Date, Distance and Score columns; Face, Ends, Arrows per End, X count and per-arrow scores are used when present.")
                 }
 
                 Section {
@@ -176,6 +186,23 @@ struct ProfileView: View {
             }
         }
         .tint(Theme.yellow)
+        // On the outermost view: inside the List the importer never presented.
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.commaSeparatedText, .plainText, .text]) { result in
+            guard case .success(let url) = result else { return }
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url),
+                  let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
+                importResult = "Couldn't open that file."
+                return
+            }
+            importResult = CSVImport.importCSV(text, into: ctx).message
+        }
+        .alert("Import", isPresented: Binding(get: { importResult != nil }, set: { if !$0 { importResult = nil } })) {
+            Button("OK") { importResult = nil }
+        } message: {
+            Text(importResult ?? "")
+        }
     }
 
     // MARK: Sight marks

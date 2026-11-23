@@ -43,6 +43,8 @@ final class Round {
     var finished: Bool
     /// The sight mark used for this round (last value if it was adjusted mid-round).
     var sightMark: Double? = nil
+    /// Came from a CSV import: scores are real, arrow positions are not.
+    var imported: Bool = false
 
     init(id: UUID = UUID(), startDate: Date = .now, distance: Int, faceCm: Int,
          endsPlanned: Int, arrowsPerEnd: Int, shots: [Shot] = [], finished: Bool = false, endDate: Date? = nil) {

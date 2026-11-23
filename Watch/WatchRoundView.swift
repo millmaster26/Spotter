@@ -62,16 +62,9 @@ struct WatchRoundView: View {
             // centred toolbar slot).
             .overlay(alignment: .top) {
                 if page == 0 && !showControls {
-                    VStack(spacing: 0) {
-                        Text("End \(min(session.currentEnd + 1, round.endsPlanned))")
-                            .font(.system(.headline, design: .rounded))
-                            .foregroundStyle(Theme.yellow)
-                        if let mark = round.sightMark {
-                            Label(SightMark.format(mark), systemImage: "scope")
-                                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                .foregroundStyle(Theme.secondaryText)
-                        }
-                    }
+                    Text("End \(min(session.currentEnd + 1, round.endsPlanned))")
+                        .font(.system(.headline, design: .rounded))
+                        .foregroundStyle(Theme.yellow)
                         .padding(.top, 26)
                         .ignoresSafeArea()
                         .allowsHitTesting(false)
@@ -81,7 +74,8 @@ struct WatchRoundView: View {
                 if showControls {
                     WatchControlsOverlay(session: session,
                                          onResume: { withAnimation { showControls = false } },
-                                         onEnd: { showControls = false; finish() })
+                                         onEnd: { showControls = false; finish() },
+                                         onCancel: { showControls = false; cancel() })
                         .transition(.opacity)
                 }
             }
@@ -95,6 +89,13 @@ struct WatchRoundView: View {
             WKInterfaceDevice.current().play(.success)
             if session.submitEnd() { finish() } else { try? ctx.save() }
         }
+    }
+
+    /// Throw the round away: not saved, no Health workout.
+    private func cancel() {
+        Task { await WorkoutManager.shared.end(metadata: [:], save: false) }
+        ctx.delete(round); try? ctx.save()
+        onClose()
     }
 
     private func finish() {
@@ -286,13 +287,16 @@ struct WatchControlsOverlay: View {
     let session: ScoringSession
     var onResume: () -> Void
     var onEnd: () -> Void
+    var onCancel: () -> Void
     private var workout = WorkoutManager.shared
-    @Environment(\.modelContext) private var ctx
+    @State private var confirmCancel = false
 
-    init(session: ScoringSession, onResume: @escaping () -> Void, onEnd: @escaping () -> Void) {
+    init(session: ScoringSession, onResume: @escaping () -> Void, onEnd: @escaping () -> Void,
+         onCancel: @escaping () -> Void) {
         self.session = session
         self.onResume = onResume
         self.onEnd = onEnd
+        self.onCancel = onCancel
     }
 
     var body: some View {
@@ -307,15 +311,7 @@ struct WatchControlsOverlay: View {
                         .foregroundStyle(Theme.yellow)
                 }
                 if workout.isActive { HeartRateLabel(bpm: workout.heartRate) }
-                if let mark = session.round.sightMark {
-                    HStack(spacing: 10) {
-                        sightStep("minus") { adjustSight(mark - 0.1) }
-                        Label(SightMark.format(mark), systemImage: "scope")
-                            .font(.system(.headline, design: .rounded)).foregroundStyle(Theme.yellow)
-                        sightStep("plus") { adjustSight(mark + 0.1) }
-                    }
-                }
-                HStack(spacing: 18) {
+                HStack(spacing: 8) {
                     // Like Workout: Pause pauses the Health workout and turns into Resume.
                     if workout.isActive && !workout.isPaused {
                         control("Pause", "pause.fill", Theme.yellow) { workout.pause() }
@@ -325,35 +321,22 @@ struct WatchControlsOverlay: View {
                             onResume()
                         }
                     }
-                    control("End", "xmark", Theme.red, onEnd)
+                    control("End", "flag.checkered", Theme.red, onEnd)
+                    control("Cancel", "trash.fill", .white) { confirmCancel = true }
                 }
                 .padding(.top, 6)
             }
         }
-    }
-
-    private func sightStep(_ icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon).font(.system(size: 13, weight: .bold)).frame(width: 30, height: 30)
+        .confirmationDialog("Cancel this round?", isPresented: $confirmCancel) {
+            Button("Discard Round", role: .destructive, action: onCancel)
+            Button("Keep Scoring", role: .cancel) {}
         }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: Circle())
-    }
-
-    /// Mid-round sight change: kept on this round and sent to the iPhone's profile.
-    private func adjustSight(_ v: Double) {
-        let value = (max(0, v) * 100).rounded() / 100
-        session.round.sightMark = value
-        SightMark.set(value, for: session.round.distance, in: ctx)
-        try? ctx.save()
-        SyncManager.shared.send(sightMark: value, distance: session.round.distance)
-        WKInterfaceDevice.current().play(.click)
     }
 
     private func control(_ title: String, _ icon: String, _ color: Color, _ action: @escaping () -> Void) -> some View {
         VStack(spacing: 4) {
             Button(action: action) {
-                Image(systemName: icon).font(.system(size: 26, weight: .bold)).foregroundStyle(color).frame(width: 64, height: 64)
+                Image(systemName: icon).font(.system(size: 21, weight: .bold)).foregroundStyle(color).frame(width: 54, height: 54)
             }
             .buttonStyle(.plain)
             .glassEffect(.regular.tint(color.opacity(0.35)).interactive(), in: Circle())

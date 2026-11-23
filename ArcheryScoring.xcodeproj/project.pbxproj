@@ -15,6 +15,7 @@
 		2AAE333264CA9B62E69FA78E /* StartRoundWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF4579E665536F5C911CD591 /* StartRoundWidget.swift */; };
 		2E7F7583D7F58680BF042417 /* SampleData.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBB85B844188BEF5FE2FDF0F /* SampleData.swift */; };
 		35E07BA2D51880018E80735B /* WatchRoundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5669F496DC899459DFCEEB23 /* WatchRoundView.swift */; };
+		3E7DDA9DFA0A962F6C5BC1C0 /* CSVRoundParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 310EC2F0280FF7EDCE42CB69 /* CSVRoundParser.swift */; };
 		44BB78D94B901858257E5103 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F1764316B19C2DE560C1BAD /* Models.swift */; };
 		52FF9CFF310490ECB3543136 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F3F8C84BD3FF295C96AF95D /* ProfileView.swift */; };
 		6FD76E63AB27DD07504B1D97 /* Sync.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD03DD6047CB0EF4AE792508 /* Sync.swift */; };
@@ -39,6 +40,7 @@
 		F623CB553EE0C58D2C4A7980 /* ArcheryScoringWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 1E1ADFD242527FB4DCEDC287 /* ArcheryScoringWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F662678ABAFF5D302E83DC13 /* ScoringView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F024F84B809980FA50849C1 /* ScoringView.swift */; };
 		F76A65B8C78F093E90248E57 /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5A415F7572F6A9FA182A327 /* WatchApp.swift */; };
+		F92E3ACDE20A96EA62C7F67D /* CSVImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87F487CD121EFE926C2F8F97 /* CSVImport.swift */; };
 		FF8473DBDC5CF155B2FB58B1 /* NewRoundSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ED1B4FCE4661F9960BB29FB /* NewRoundSheet.swift */; };
 /* End PBXBuildFile section */
 
@@ -92,6 +94,7 @@
 		1F024F84B809980FA50849C1 /* ScoringView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoringView.swift; sourceTree = "<group>"; };
 		28BC19AF0F4338BBA08881E3 /* TargetFace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TargetFace.swift; sourceTree = "<group>"; };
 		2EB83AD5801AF6F6284711B4 /* LiveScoringView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveScoringView.swift; sourceTree = "<group>"; };
+		310EC2F0280FF7EDCE42CB69 /* CSVRoundParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVRoundParser.swift; sourceTree = "<group>"; };
 		35DA461D3909A5ABC588E16A /* ArcheryWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = ArcheryWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		4ED1B4FCE4661F9960BB29FB /* NewRoundSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewRoundSheet.swift; sourceTree = "<group>"; };
 		4F3F8C84BD3FF295C96AF95D /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
@@ -103,6 +106,7 @@
 		6F1764316B19C2DE560C1BAD /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		734375787A27E11E6D4B2F29 /* ScoringSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoringSession.swift; sourceTree = "<group>"; };
 		786F1282E41699F44DB4D4E3 /* ArcheryApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArcheryApp.swift; sourceTree = "<group>"; };
+		87F487CD121EFE926C2F8F97 /* CSVImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVImport.swift; sourceTree = "<group>"; };
 		8FB9256907FAACF7EBDCED9E /* Workout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Workout.swift; sourceTree = "<group>"; };
 		900A50AB1606F9AA0CDC3CC1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		9FD8D9DE5DA3D24190C73056 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
@@ -157,6 +161,8 @@
 			children = (
 				786F1282E41699F44DB4D4E3 /* ArcheryApp.swift */,
 				F5A544F0A6CDA00E3EF44CCD /* ArcheryScoring.entitlements */,
+				87F487CD121EFE926C2F8F97 /* CSVImport.swift */,
+				310EC2F0280FF7EDCE42CB69 /* CSVRoundParser.swift */,
 				9FD8D9DE5DA3D24190C73056 /* HistoryView.swift */,
 				619D6BABD57C37880F6870AB /* Info.plist */,
 				2EB83AD5801AF6F6284711B4 /* LiveScoringView.swift */,
@@ -318,6 +324,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				F21244F07BDDC22A952BEB1C /* ArcheryApp.swift in Sources */,
+				F92E3ACDE20A96EA62C7F67D /* CSVImport.swift in Sources */,
+				3E7DDA9DFA0A962F6C5BC1C0 /* CSVRoundParser.swift in Sources */,
 				8A0DB20B1EEEB4AB93B699A6 /* HistoryView.swift in Sources */,
 				77F80A7D7588ECFFDDE1448B /* LiveScoringView.swift in Sources */,
 				44BB78D94B901858257E5103 /* Models.swift in Sources */,

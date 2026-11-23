@@ -4,6 +4,7 @@ import SwiftData
 struct LiveScoringView: View {
     @Bindable var session: ScoringSession
     var onFinish: () -> Void
+    var onCancel: () -> Void = {}
 
     @Environment(\.modelContext) private var ctx
     @State private var zoom: CGFloat = 1
@@ -18,7 +19,6 @@ struct LiveScoringView: View {
     @State private var showAllEnds = false
     @State private var showControls = false
     @State private var noteToEdit: Note?
-    @State private var adjustingSight = false
     /// Where the unzoomed target sits (global coordinates), between the header and the end panel.
     @State private var slot: CGRect = .zero
 
@@ -46,7 +46,8 @@ struct LiveScoringView: View {
             if showControls {
                 ControlsOverlay(session: session,
                                 onResume: { withAnimation { showControls = false } },
-                                onEnd: { showControls = false; onFinish() })
+                                onEnd: { showControls = false; onFinish() },
+                                onCancel: { showControls = false; onCancel() })
                     .transition(.opacity)
             }
         }
@@ -56,16 +57,6 @@ struct LiveScoringView: View {
         }
         .sheet(item: $noteToEdit) { note in
             NavigationStack { NoteEditorView(note: note, canOpenLink: false) }
-        }
-        .sheet(isPresented: $adjustingSight) {
-            SightAdjustSheet(distance: session.round.distance,
-                             value: session.round.sightMark ?? SightMark.value(for: session.round.distance, in: ctx) ?? 5) { v in
-                session.round.sightMark = v
-                SightMark.set(v, for: session.round.distance, in: ctx)
-                try? ctx.save()
-                SyncManager.shared.pushContextToWatch()
-            }
-            .presentationDetents([.height(250)])
         }
         .sensoryFeedback(.impact(weight: .light), trigger: session.pending.count)
         .environment(\.scoresHidden, hidden)
@@ -97,20 +88,6 @@ struct LiveScoringView: View {
             GlassIconButton(systemName: "list.bullet.clipboard", tint: Theme.blue) { newNote() }
         }
         .padding(.top, 4)
-        .overlay(alignment: .bottomLeading) { sightChip.offset(y: 44) }
-    }
-
-    /// Current sight mark; tap to nudge it between ends.
-    private var sightChip: some View {
-        Button { adjustingSight = true } label: {
-            Label(session.round.sightMark.map(SightMark.format) ?? "Sight", systemImage: "scope")
-                .font(.system(.subheadline, design: .rounded).weight(.bold))
-                .foregroundStyle(Theme.yellow)
-                .padding(.horizontal, 12).frame(height: 32)
-        }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: Capsule())
-        .accessibilityLabel("Sight mark \(session.round.sightMark.map(SightMark.format) ?? "not set"). Adjust")
     }
 
     // MARK: Target
@@ -292,7 +269,9 @@ struct ControlsOverlay: View {
     @AppStorage(Settings.hideScores) private var hideScores = false
     var onResume: () -> Void
     var onEnd: () -> Void
+    var onCancel: () -> Void
     private let workout = WorkoutManager.shared
+    @State private var confirmCancel = false
 
     var body: some View {
         ZStack {
@@ -306,7 +285,7 @@ struct ControlsOverlay: View {
                          : "\(session.round.distance) m · \(session.round.duration.clock) · \(session.runningTotal) points")
                         .foregroundStyle(Theme.secondaryText)
                 }
-                HStack(spacing: 44) {
+                HStack(spacing: 22) {
                     // Like Workout: Pause pauses the Health workout and turns into Resume.
                     if workout.isActive && !workout.isPaused {
                         bigButton("Pause", icon: "pause.fill", color: Theme.yellow) { setPaused(true) }
@@ -316,9 +295,18 @@ struct ControlsOverlay: View {
                             onResume()
                         }
                     }
-                    bigButton("End", icon: "xmark", color: Theme.red, action: onEnd)
+                    bigButton("End", icon: "flag.checkered", color: Theme.red, action: onEnd)
+                    bigButton("Cancel", icon: "trash.fill", color: .white) { confirmCancel = true }
                 }
+                Text("End saves the round. Cancel throws it away.")
+                    .font(.footnote).foregroundStyle(Theme.secondaryText)
             }
+        }
+        .confirmationDialog("Cancel this round?", isPresented: $confirmCancel, titleVisibility: .visible) {
+            Button("Discard Round", role: .destructive, action: onCancel)
+            Button("Keep Scoring", role: .cancel) {}
+        } message: {
+            Text("It won't be saved to History or Apple Health.")
         }
     }
 
@@ -336,8 +324,8 @@ struct ControlsOverlay: View {
     private func bigButton(_ title: String, icon: String, color: Color, action: @escaping () -> Void) -> some View {
         VStack(spacing: 12) {
             Button(action: action) {
-                Image(systemName: icon).font(.system(size: 44, weight: .bold)).foregroundStyle(color)
-                    .frame(width: 112, height: 112)
+                Image(systemName: icon).font(.system(size: 34, weight: .bold)).foregroundStyle(color)
+                    .frame(width: 96, height: 96)
             }
             .buttonStyle(.plain)
             .glassEffect(.regular.tint(color.opacity(0.35)).interactive(), in: Circle())
@@ -434,51 +422,5 @@ struct ScorecardView: View {
     private func headerCell(_ s: String, width: CGFloat? = nil) -> some View {
         Text(s).font(.caption.weight(.semibold)).foregroundStyle(Theme.secondaryText)
             .frame(maxWidth: width == nil ? .infinity : nil).frame(width: width)
-    }
-}
-
-/// Mid-round sight adjustment: big number, −/+ in 0.1 steps, saved to the profile.
-struct SightAdjustSheet: View {
-    let distance: Int
-    @State var value: Double
-    var onSave: (Double) -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    init(distance: Int, value: Double, onSave: @escaping (Double) -> Void) {
-        self.distance = distance
-        self._value = State(initialValue: value)
-        self.onSave = onSave
-    }
-
-    var body: some View {
-        VStack(spacing: 18) {
-            HStack {
-                Text("Sight Mark · \(distance) m").font(.headline)
-                Spacer()
-                Button { onSave(value); dismiss() } label: { Image(systemName: "checkmark") }
-                    .buttonStyle(.glassProminent).tint(Theme.yellow)
-            }
-            HStack(spacing: 28) {
-                step("minus") { value = max(0, (value - 0.1) * 100).rounded() / 100 }
-                Text(SightMark.format(value))
-                    .font(.system(size: 56, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(Theme.yellow)
-                    .contentTransition(.numericText(value: value))
-                    .frame(minWidth: 120)
-                step("plus") { value = ((value + 0.1) * 100).rounded() / 100 }
-            }
-            .animation(.snappy, value: value)
-            Text("Saved to your profile for \(distance) m.").font(.footnote).foregroundStyle(Theme.secondaryText)
-        }
-        .padding(20)
-        .sensoryFeedback(.selection, trigger: value)
-    }
-
-    private func step(_ icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon).font(.system(size: 24, weight: .bold)).frame(width: 60, height: 60)
-        }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: Circle())
     }
 }

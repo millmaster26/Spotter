@@ -98,9 +98,6 @@ struct FavoriteCard: View {
                     Text("\(favorite.distance)").font(.system(size: 36, weight: .bold, design: .rounded))
                     Text("m").font(.system(size: 22, weight: .bold, design: .rounded)).opacity(0.85)
                 }
-                if let sightMark {
-                    SightMarkBadge(value: sightMark).padding(.leading, 6)
-                }
                 Spacer()
                 Button(action: onPlay) {
                     Image(systemName: "play.fill")
@@ -111,9 +108,13 @@ struct FavoriteCard: View {
                 }
                 .buttonStyle(.plain)
             }
+            // Fitness-style stat cells: small label over a big number.
             HStack(spacing: 8) {
-                chip("\(favorite.ends) ends")
-                chip("\(favorite.arrowsPerEnd) arrows / end")
+                stat("Ends", "\(favorite.ends)")
+                stat("Arrows / End", "\(favorite.arrowsPerEnd)")
+                if let sightMark {
+                    stat("Sight", SightMark.format(sightMark), color: Theme.yellow)
+                }
             }
         }
         .padding(16)
@@ -123,12 +124,19 @@ struct FavoriteCard: View {
         )
     }
 
-    private func chip(_ text: String) -> some View {
-        Text(text)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.white.opacity(0.85))
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(RoundedRectangle(cornerRadius: 14).fill(Theme.yellow.opacity(0.12)))
+    private func stat(_ label: String, _ value: String, color: Color = .white) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(label)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.white.opacity(0.6))
+                .lineLimit(1).minimumScaleFactor(0.75)
+            Text(value)
+                .font(.system(.title3, design: .rounded).weight(.bold))
+                .foregroundStyle(color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12).padding(.vertical, 9)
+        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.yellow.opacity(0.12)))
     }
 }
 
@@ -137,11 +145,14 @@ struct FavoriteCard: View {
 struct SightMarkBadge: View {
     var value: Double
     var body: some View {
-        Label(SightMark.format(value), systemImage: "scope")
-            .font(.system(.subheadline, design: .rounded).weight(.bold))
-            .foregroundStyle(Theme.yellow)
-            .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(Capsule().fill(Theme.yellow.opacity(0.16)))
+        HStack(spacing: 5) {
+            Image(systemName: "scope").font(.subheadline.weight(.semibold))
+            Text("Sight \(SightMark.format(value))")
+        }
+        .font(.system(.subheadline, design: .rounded).weight(.bold))
+        .foregroundStyle(Theme.yellow)
+        .padding(.horizontal, 11).padding(.vertical, 7)
+        .background(Capsule().fill(Theme.yellow.opacity(0.16)))
             .accessibilityLabel("Sight mark \(SightMark.format(value))")
     }
 }

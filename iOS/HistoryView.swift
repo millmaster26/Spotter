@@ -17,8 +17,9 @@ struct HistoryView: View {
     var body: some View {
         @Bindable var router = router
         NavigationStack(path: $router.historyPath) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+            // A plain List (styled like the cards) so sessions get native swipe-to-delete.
+            List {
+                Group {
                     TabHeader(title: "History")
                     Picker("Range", selection: $range) {
                         ForEach(Range.allCases, id: \.self) { Text($0.rawValue) }
@@ -39,24 +40,34 @@ struct HistoryView: View {
                             filterMenu
                         }
                         .padding(.bottom, Layout.cardSpacing)
-                        LazyVStack(spacing: Layout.cardSpacing) {
-                            if sessions.isEmpty {
-                                Text("No sessions match this filter.")
-                                    .foregroundStyle(Theme.secondaryText).padding(.vertical, 24)
-                            }
-                            ForEach(sessions) { round in
-                                NavigationLink(value: round) { SessionRow(round: round) }
-                                    .buttonStyle(.plain)
-                                    .contextMenu {
-                                        Button("Delete", systemImage: "trash", role: .destructive) { ctx.delete(round) }
-                                    }
-                            }
+                        if sessions.isEmpty {
+                            Text("No sessions match this filter.")
+                                .foregroundStyle(Theme.secondaryText).padding(.vertical, 24)
                         }
                     }
                 }
-                .padding(.horizontal, Layout.margin)
-                .padding(.bottom, 24)
+                .listRowInsets(EdgeInsets(top: 0, leading: Layout.margin, bottom: 0, trailing: Layout.margin))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+
+                ForEach(sessions) { round in
+                    SessionRow(round: round)
+                        .contentShape(Rectangle())
+                        .onTapGesture { router.historyPath.append(round) }
+                        .listRowInsets(EdgeInsets(top: 0, leading: Layout.margin, bottom: Layout.cardSpacing, trailing: Layout.margin))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .swipeActions(edge: .trailing) {
+                            Button(role: .destructive) { delete(round) } label: { Label("Delete", systemImage: "trash.fill") }
+                                .tint(Theme.red)
+                        }
+                }
+                Color.clear.frame(height: 24)
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Round.self) { RoundSummaryView(round: $0, accent: Theme.red) }
         }
@@ -69,6 +80,11 @@ struct HistoryView: View {
     }
 
     private var distances: [Int] { Array(Set(rounds.map(\.distance))).sorted() }
+
+    private func delete(_ round: Round) {
+        withAnimation { ctx.delete(round) }
+        try? ctx.save()
+    }
 
     private var sessions: [Round] {
         filtered.filter { (distanceFilter == nil || $0.distance == distanceFilter) && (!completeOnly || $0.isComplete) }
@@ -198,7 +214,7 @@ struct SessionRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            MiniTarget(shots: round.shots, color: Theme.red).frame(width: 60, height: 60)
+            MiniTarget(shots: round.imported ? [] : round.shots, color: Theme.red).frame(width: 60, height: 60)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text("\(round.total)").font(.system(size: 28, weight: .bold, design: .rounded)).foregroundStyle(Theme.red)
