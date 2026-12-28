@@ -1,8 +1,8 @@
-# Archery Scoring
+# Spotter
 
 An iPhone and Apple Watch app for scoring archery rounds by plotting each arrow on the target.
 
-> **Work in progress.** Version 0.1.
+> **Work in progress.** Version 0.1. The Xcode project still uses the old name, ArcheryScoring.
 
 <!-- Screenshot or GIF of the scoring screen goes here -->
 
