@@ -101,7 +101,7 @@ struct StartRoundWidgetView: View {
             Image(systemName: "target").font(.title2)
             VStack(alignment: .leading, spacing: 0) {
                 Text(entry.preset == .custom ? "New Round" : "Start \(entry.preset.title)").font(.headline)
-                Text(entry.preset.distance == nil ? "Archery" : entry.preset.detail).font(.caption)
+                Text(entry.preset.distance == nil ? "Spotter" : entry.preset.detail).font(.caption)
             }
             Spacer(minLength: 0)
         }

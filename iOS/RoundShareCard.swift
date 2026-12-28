@@ -84,7 +84,7 @@ struct RoundShareCard: View {
         HStack {
             Text("\(round.faceCm) cm face · \(round.endsPlanned) ends × \(round.arrowsPerEnd)")
             Spacer()
-            Label("Archery Scoring", systemImage: "target")
+            Label("Spotter", systemImage: "target")
         }
         .font(.footnote.weight(.medium))
         .foregroundStyle(Theme.secondaryText)

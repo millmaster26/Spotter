@@ -392,9 +392,9 @@
 				CODE_SIGN_ENTITLEMENTS = Watch/ArcheryScoringWatch.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Watch/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Archery;
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Archery reads your heart rate and energy during a round so they appear with your score.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Archery saves each round to Apple Health as an Archery workout.";
+				INFOPLIST_KEY_CFBundleDisplayName = Spotter;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Spotter reads your heart rate and energy during a round so they appear with your score.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Spotter saves each round to Apple Health as an Archery workout.";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = dev.archeryscoring.app;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.archeryscoring.app.watchkitapp;
@@ -409,7 +409,7 @@
 			buildSettings = {
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Widgets/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Archery;
+				INFOPLIST_KEY_CFBundleDisplayName = Spotter;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -430,10 +430,10 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = iOS/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Archery;
+				INFOPLIST_KEY_CFBundleDisplayName = Spotter;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take photos to add to your notes.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Archery reads your heart rate and energy during a round so they appear with your score.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Archery saves each round to Apple Health as an Archery workout.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Spotter reads your heart rate and energy during a round so they appear with your score.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Spotter saves each round to Apple Health as an Archery workout.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -455,9 +455,9 @@
 				CODE_SIGN_ENTITLEMENTS = Watch/ArcheryScoringWatch.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Watch/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Archery;
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Archery reads your heart rate and energy during a round so they appear with your score.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Archery saves each round to Apple Health as an Archery workout.";
+				INFOPLIST_KEY_CFBundleDisplayName = Spotter;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Spotter reads your heart rate and energy during a round so they appear with your score.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Spotter saves each round to Apple Health as an Archery workout.";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = dev.archeryscoring.app;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.archeryscoring.app.watchkitapp;
@@ -475,10 +475,10 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = iOS/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Archery;
+				INFOPLIST_KEY_CFBundleDisplayName = Spotter;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Take photos to add to your notes.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Archery reads your heart rate and energy during a round so they appear with your score.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Archery saves each round to Apple Health as an Archery workout.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Spotter reads your heart rate and energy during a round so they appear with your score.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Spotter saves each round to Apple Health as an Archery workout.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -498,7 +498,7 @@
 			buildSettings = {
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Widgets/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Archery;
+				INFOPLIST_KEY_CFBundleDisplayName = Spotter;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

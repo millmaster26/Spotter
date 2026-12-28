@@ -34,13 +34,13 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.archeryscoring.app
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Archery
+        INFOPLIST_KEY_CFBundleDisplayName: Spotter
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
-        INFOPLIST_KEY_NSHealthShareUsageDescription: Archery reads your heart rate and energy during a round so they appear with your score.
-        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Archery saves each round to Apple Health as an Archery workout.
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Spotter reads your heart rate and energy during a round so they appear with your score.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Spotter saves each round to Apple Health as an Archery workout.
         INFOPLIST_KEY_NSCameraUsageDescription: Take photos to add to your notes.
         TARGETED_DEVICE_FAMILY: "1"
     dependencies:
@@ -65,11 +65,11 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.archeryscoring.app.watchkitapp
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Archery
+        INFOPLIST_KEY_CFBundleDisplayName: Spotter
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: dev.archeryscoring.app
         INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: NO
-        INFOPLIST_KEY_NSHealthShareUsageDescription: Archery reads your heart rate and energy during a round so they appear with your score.
-        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Archery saves each round to Apple Health as an Archery workout.
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Spotter reads your heart rate and energy during a round so they appear with your score.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Spotter saves each round to Apple Health as an Archery workout.
         SKIP_INSTALL: YES
   ArcheryWidgets:
     type: app-extension
@@ -87,6 +87,6 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.archeryscoring.app.widgets
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Archery
+        INFOPLIST_KEY_CFBundleDisplayName: Spotter
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES

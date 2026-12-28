@@ -155,7 +155,7 @@ struct ProfileView: View {
 
                 Section {
                 } footer: {
-                    Text("Archery Scoring \(version)")
+                    Text("Spotter \(version)")
                         .frame(maxWidth: .infinity)
                 }
             }
