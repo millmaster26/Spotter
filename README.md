@@ -6,14 +6,31 @@
 
 <table align="center">
   <tr>
-    <th align="center" width="50%">Start a round</th>
-    <th align="center" width="50%">Plot your arrows</th>
+    <th align="center" width="25%">Start a round</th>
+    <th align="center" width="25%">Plot your arrows</th>
+    <th align="center" width="25%">Open the score card</th>
+    <th align="center" width="25%">See your round</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshot-start.png" width="280" alt="Spotter's Scoring tab, with 18, 50 and 70 m rounds ready to start"></td>
-    <td align="center"><img src="docs/screenshot-scoring.png" width="280" alt="End 1 of an 18 m round, with the target face and score boxes"></td>
+    <td align="center"><img src="docs/screenshot-start.png" alt="Spotter's Scoring tab, with 18, 50 and 70 m rounds ready to start"></td>
+    <td align="center"><img src="docs/screenshot-scoring.png" alt="End 5 of an 18 m round, with arrows plotted on the target and scored X, 9 and 8"></td>
+    <td align="center"><img src="docs/screenshot-scorecard.png" alt="The score card, with every end's arrows, score and running total"></td>
+    <td align="center"><img src="docs/screenshot-summary.png" alt="Round summary: 277 out of 300, with averages and the full plot"></td>
   </tr>
 </table>
+
+<table align="center">
+  <tr>
+    <th align="center" width="50%">Start on Apple Watch</th>
+    <th align="center" width="50%">Score from your wrist</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshot-watch-start.png" width="240" alt="Spotter on Apple Watch, with 18, 50 and 70 m rounds"></td>
+    <td align="center"><img src="docs/screenshot-watch-scoring.png" width="240" alt="End 1 on Apple Watch, with three arrows plotted and scored X, 9 and 9"></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Simulator screenshots with a made-up round.</sub></p>
 
 ## Features
 
