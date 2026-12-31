@@ -4,7 +4,16 @@
 
 <p align="center"><b>Work in progress · Download coming soon</b></p>
 
-<!-- SCREENSHOTS: scoring screen | round summary | history -->
+<table>
+  <tr>
+    <th align="center" width="50%">Start a round</th>
+    <th align="center" width="50%">Plot your arrows</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshot-start.png" width="280" alt="Spotter's Scoring tab, with 18, 50 and 70 m rounds ready to start"></td>
+    <td align="center"><img src="docs/screenshot-scoring.png" width="280" alt="End 1 of an 18 m round, with the target face and score boxes"></td>
+  </tr>
+</table>
 
 ## Features
 
