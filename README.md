@@ -4,7 +4,7 @@
 
 <p align="center"><b>Work in progress · Download coming soon</b></p>
 
-<table>
+<table align="center">
   <tr>
     <th align="center" width="50%">Start a round</th>
     <th align="center" width="50%">Plot your arrows</th>
