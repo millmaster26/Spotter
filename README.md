@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon.png" width="128" alt="Spotter app icon"></p>
+
 <h1 align="center">Spotter</h1>
 
 <p align="center">An iPhone and Apple Watch app for scoring archery rounds by plotting each arrow on the target.</p>
